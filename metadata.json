@@ -1,0 +1,6 @@
+{
+  "name": "CodeLens",
+  "description": "Developer productivity web app that explains code line-by-line, debugs code errors, and translates confusing terminal output into plain English for beginners.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
