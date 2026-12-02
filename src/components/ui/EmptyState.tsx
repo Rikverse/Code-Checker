@@ -21,12 +21,14 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
   onSecondaryAction,
 }) => {
   return (
-    <div className="bg-[#111827] border border-slate-800/90 rounded-xl p-8 flex flex-col items-center justify-center min-h-[320px] text-center">
-      <div className="w-12 h-12 rounded-xl bg-slate-800/70 border border-slate-700/80 flex items-center justify-center text-slate-400 mb-4">
+    <div className="panel-surface rounded-xl p-8 flex flex-col items-center justify-center min-h-[280px] text-center">
+      <div className="w-11 h-11 rounded-lg bg-[#172235] border border-[#243249] flex items-center justify-center text-[#35C8F4] mb-4">
         <Icon className="w-5 h-5" />
       </div>
-      <h3 className="text-base font-semibold text-slate-100 mb-1.5">{title}</h3>
-      <p className="text-xs sm:text-sm text-slate-400 max-w-md leading-relaxed">
+      <h3 className="font-display text-base font-semibold text-[#F1F5FA] mb-1.5">
+        {title}
+      </h3>
+      <p className="text-xs sm:text-sm text-[#94A3B8] max-w-md leading-relaxed">
         {description}
       </p>
 
@@ -34,16 +36,18 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
         <div className="flex flex-wrap items-center justify-center gap-3 mt-6">
           {actionLabel && onAction && (
             <button
+              type="button"
               onClick={onAction}
-              className="px-4 py-2 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              className="px-4 py-2 rounded-lg text-xs font-semibold bg-[#35C8F4] hover:bg-[#5AD3F7] text-[#090E18] transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
               {actionLabel}
             </button>
           )}
           {secondaryLabel && onSecondaryAction && (
             <button
+              type="button"
               onClick={onSecondaryAction}
-              className="px-4 py-2 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              className="px-4 py-2 rounded-lg text-xs font-medium bg-[#172235] hover:bg-[#1F2D45] text-[#F1F5FA] border border-[#243249] transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
               {secondaryLabel}
             </button>

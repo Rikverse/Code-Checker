@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: code-checker
+    runtime: node
+    plan: free
+    buildCommand: npm install --include=dev && npm run build
+    startCommand: NODE_ENV=production node dist/server.cjs
+    healthCheckPath: /api/health
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false

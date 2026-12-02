@@ -10,6 +10,8 @@ import {
   Upload,
   FileCode2,
   Loader2,
+  Wand2,
+  FolderPlus,
 } from "lucide-react";
 import { basicSetup } from "codemirror";
 import { EditorState, Compartment, StateEffect, StateField } from "@codemirror/state";
@@ -31,9 +33,17 @@ import { go } from "@codemirror/lang-go";
 import { rust } from "@codemirror/lang-rust";
 import { sql } from "@codemirror/lang-sql";
 
-import { AnalysisMode, LanguageType, UserSettings } from "../types";
+import {
+  AnalysisMode,
+  CodeSample,
+  LanguageType,
+  ProjectItem,
+  UserSettings,
+} from "../types";
 import { LanguageSelector } from "./workspace/LanguageSelector";
+import { IdeFileExplorer } from "./workspace/IdeFileExplorer";
 import { detectLanguageFromFileName } from "../utils/languageUtils";
+import { formatSourceCode } from "../utils/codeFormatter";
 
 interface CodeEditorProps {
   code: string;
@@ -53,7 +63,12 @@ interface CodeEditorProps {
   terminalErrorText: string;
   setTerminalErrorText: (text: string) => void;
   settings: UserSettings;
+  projects: ProjectItem[];
+  onOpenProject: (project: ProjectItem) => void;
+  onSelectSample: (sample: CodeSample) => void;
   onFileLoaded?: (fileName: string, detectedLang: LanguageType | null) => void;
+  onSaveProject?: () => void;
+  onFormatApplied?: () => void;
 }
 
 function getLanguageExtension(lang: LanguageType, mode: AnalysisMode) {
@@ -152,7 +167,12 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
   terminalErrorText,
   setTerminalErrorText,
   settings,
+  projects,
+  onOpenProject,
+  onSelectSample,
   onFileLoaded,
+  onSaveProject,
+  onFormatApplied,
 }) => {
   const [copied, setCopied] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
@@ -169,7 +189,6 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
 
   const activeValue = mode === "terminal" ? terminalErrorText : code;
 
-  // Keep latest callbacks in refs to avoid re-creating CodeMirror instance
   const onChangeRef = useRef<(val: string) => void>(() => {});
   onChangeRef.current = (val: string) => {
     if (mode === "terminal") {
@@ -182,7 +201,6 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
   const onLineClickRef = useRef(onLineClick);
   onLineClickRef.current = onLineClick;
 
-  // Initialize CodeMirror instance once
   useEffect(() => {
     if (!editorHostRef.current) return;
 
@@ -251,7 +269,6 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Sync external document updates (mode switch, sample load, apply fix, clear, reset)
   useEffect(() => {
     const view = viewRef.current;
     if (!view) return;
@@ -263,7 +280,6 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
     }
   }, [activeValue]);
 
-  // Sync language / mode / placeholder extensions
   useEffect(() => {
     const view = viewRef.current;
     if (!view) return;
@@ -283,7 +299,6 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
     });
   }, [language, mode]);
 
-  // Sync editor preferences (font size, word wrap, tab size)
   useEffect(() => {
     const view = viewRef.current;
     if (!view) return;
@@ -312,7 +327,6 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
     });
   }, [settings.editorFontSize, settings.editorWordWrap, settings.tabSize]);
 
-  // Sync errorLine and highlightedLine decorations + scroll into view
   useEffect(() => {
     const view = viewRef.current;
     if (!view) return;
@@ -352,10 +366,7 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
   };
 
   const processUploadedFile = async (file: File) => {
-    if (file.size > 1024 * 1024) {
-      // 1 MB safety limit for client editor
-      return;
-    }
+    if (file.size > 1024 * 1024) return;
     const text = await file.text();
     const detected = detectLanguageFromFileName(file.name);
     setFileName(file.name);
@@ -403,9 +414,8 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
         setIsDragging(false);
       }}
       onDrop={handleDrop}
-      className="relative bg-[#111827] border border-slate-800/90 rounded-xl overflow-hidden flex flex-col h-full"
+      className="relative panel-surface rounded-xl overflow-hidden flex flex-col h-full"
     >
-      {/* Hidden File Input */}
       <input
         ref={fileInputRef}
         type="file"
@@ -414,50 +424,86 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
         className="hidden"
       />
 
-      {/* Editor Header */}
-      <div className="bg-[#0E1420] px-3.5 py-2.5 border-b border-slate-800/90 flex flex-wrap items-center justify-between gap-2.5">
+      {/* IDE Header Toolbar */}
+      <div className="bg-[#172235] px-3.5 py-2.5 border-b border-[#243249] flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex items-center gap-2.5 min-w-0">
           {mode !== "terminal" ? (
-            <LanguageSelector language={language} onChange={setLanguage} />
+            <LanguageSelector
+              language={language}
+              onChange={setLanguage}
+              variant="dark"
+            />
           ) : (
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#0B0F17] border border-slate-800 text-xs font-medium text-slate-200">
-              <Terminal className="w-3.5 h-3.5 text-blue-400" />
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#0C1220] border border-[#243249] font-mono text-xs font-medium text-[#F1F5FA]">
+              <Terminal className="w-3.5 h-3.5 text-[#35D399]" />
               <span>Stack Trace Input</span>
             </div>
           )}
 
-          <div className="hidden sm:flex items-center gap-1.5 text-xs text-slate-400 font-mono truncate max-w-[180px]">
-            <FileCode2 className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+          <div className="hidden sm:flex items-center gap-1.5 text-xs text-[#94A3B8] font-mono truncate max-w-[170px]">
+            <FileCode2 className="w-3.5 h-3.5 text-[#64748B] shrink-0" />
             <span className="truncate">{fileName}</span>
           </div>
         </div>
 
-        {/* Editor Toolbar Controls */}
+        {/* IDE Action Controls */}
         <div className="flex items-center gap-1.5">
+          {mode !== "terminal" && (
+            <button
+              type="button"
+              onClick={() => {
+                const formatted = formatSourceCode(
+                  code,
+                  language,
+                  settings.tabSize
+                );
+                setCode(formatted);
+                onFormatApplied?.();
+              }}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#0C1220] hover:bg-[#111A2A] text-[#F1F5FA] border border-[#243249] transition-colors cursor-pointer whitespace-nowrap"
+              title="Format indentation and whitespace"
+            >
+              <Wand2 className="w-3.5 h-3.5 text-[#9875F5]" />
+              <span className="hidden xl:inline">Format</span>
+            </button>
+          )}
+
+          {mode !== "terminal" && onSaveProject && (
+            <button
+              type="button"
+              onClick={onSaveProject}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#0C1220] hover:bg-[#111A2A] text-[#F1F5FA] border border-[#243249] transition-colors cursor-pointer whitespace-nowrap"
+              title="Save current file to Projects"
+            >
+              <FolderPlus className="w-3.5 h-3.5 text-[#35D399]" />
+              <span className="hidden xl:inline">Save</span>
+            </button>
+          )}
+
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#0B0F17] hover:bg-slate-800 text-slate-300 border border-slate-800 transition-colors cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#0C1220] hover:bg-[#111A2A] text-[#F1F5FA] border border-[#243249] transition-colors cursor-pointer whitespace-nowrap"
             title="Upload source or log file"
           >
-            <Upload className="w-3.5 h-3.5 text-slate-400" />
+            <Upload className="w-3.5 h-3.5 text-[#35C8F4]" />
             <span className="hidden sm:inline">Upload</span>
           </button>
 
           <button
             type="button"
             onClick={handleCopy}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#0B0F17] hover:bg-slate-800 text-slate-300 border border-slate-800 transition-colors cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#0C1220] hover:bg-[#111A2A] text-[#F1F5FA] border border-[#243249] transition-colors cursor-pointer whitespace-nowrap"
             title="Copy editor contents"
           >
             {copied ? (
               <>
-                <Check className="w-3.5 h-3.5 text-emerald-400" />
-                <span className="text-emerald-400 hidden sm:inline">Copied</span>
+                <Check className="w-3.5 h-3.5 text-[#35D399]" />
+                <span className="text-[#35D399] hidden sm:inline">Copied</span>
               </>
             ) : (
               <>
-                <Copy className="w-3.5 h-3.5 text-slate-400" />
+                <Copy className="w-3.5 h-3.5 text-[#94A3B8]" />
                 <span className="hidden sm:inline">Copy</span>
               </>
             )}
@@ -466,17 +512,17 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
           <button
             type="button"
             onClick={onResetCode}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#0B0F17] hover:bg-slate-800 text-slate-300 border border-slate-800 transition-colors cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#0C1220] hover:bg-[#111A2A] text-[#F1F5FA] border border-[#243249] transition-colors cursor-pointer whitespace-nowrap"
             title="Reset to default snippet"
           >
-            <RotateCcw className="w-3.5 h-3.5 text-slate-400" />
+            <RotateCcw className="w-3.5 h-3.5 text-[#94A3B8]" />
             <span className="hidden sm:inline">Reset</span>
           </button>
 
           <button
             type="button"
             onClick={handleClear}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#0B0F17] hover:bg-red-950/50 text-slate-300 hover:text-red-300 border border-slate-800 hover:border-red-900/60 transition-colors cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#0C1220] hover:bg-[#F06464]/15 text-[#F1F5FA] hover:text-[#F06464] border border-[#243249] hover:border-[#F06464]/30 transition-colors cursor-pointer whitespace-nowrap"
             title="Clear editor"
           >
             <Trash2 className="w-3.5 h-3.5" />
@@ -485,37 +531,47 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
         </div>
       </div>
 
-      {/* CodeMirror Surface */}
-      <div className="relative flex-1 min-h-[380px] bg-[#090D14] overflow-hidden">
-        <div ref={editorHostRef} className="h-full w-full" />
+      {/* IDE Body: File Explorer + CodeMirror 6 */}
+      <div className="relative flex-1 flex min-h-[400px] bg-[#0C1220] overflow-hidden">
+        <IdeFileExplorer
+          activeFileName={mode === "terminal" ? "terminal.log" : fileName}
+          projects={projects}
+          onOpenProject={onOpenProject}
+          onSelectSample={onSelectSample}
+          onUploadClick={() => fileInputRef.current?.click()}
+        />
+
+        <div className="relative flex-1 min-w-0 h-full overflow-hidden">
+          <div ref={editorHostRef} className="h-full w-full" />
+        </div>
 
         {/* Drag and Drop Overlay */}
         {isDragging && (
-          <div className="absolute inset-0 z-20 bg-[#0B0F17]/90 border-2 border-dashed border-blue-500 rounded-lg m-2 flex flex-col items-center justify-center text-center p-6 pointer-events-none">
-            <Upload className="w-8 h-8 text-blue-400 mb-2" />
-            <p className="text-sm font-semibold text-slate-100">
-              Drop file to load into Code-Checker
+          <div className="absolute inset-0 z-20 bg-[#090E18]/92 border-2 border-dashed border-[#35C8F4] rounded-lg m-2 flex flex-col items-center justify-center text-center p-6 pointer-events-none">
+            <Upload className="w-8 h-8 text-[#35C8F4] mb-2" />
+            <p className="font-display text-sm font-semibold text-[#F1F5FA]">
+              Drop file to open in Code-Checker
             </p>
-            <p className="text-xs text-slate-400 mt-1">
+            <p className="text-xs text-[#94A3B8] mt-1">
               Supports JS, TS, Python, C++, Java, HTML, CSS, Go, Rust, SQL, and logs
             </p>
           </div>
         )}
       </div>
 
-      {/* Editor Footer */}
-      <div className="bg-[#0E1420] px-4 py-3 border-t border-slate-800/90 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2 text-xs text-slate-400 font-mono tabular-nums">
+      {/* IDE Footer */}
+      <div className="bg-[#172235] px-4 py-3 border-t border-[#243249] flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2 text-xs text-[#94A3B8] font-mono tabular-nums">
           <span>{totalLines} lines</span>
-          <span aria-hidden="true" className="text-slate-600">
+          <span aria-hidden="true" className="text-[#64748B]">
             ·
           </span>
           <span>{activeValue.length} chars</span>
-          <span aria-hidden="true" className="text-slate-600 hidden sm:inline">
+          <span aria-hidden="true" className="text-[#64748B] hidden sm:inline">
             ·
           </span>
-          <span className="text-slate-500 hidden sm:inline font-sans">
-            Drag & drop supported
+          <span className="text-[#64748B] hidden sm:inline font-sans">
+            UTF-8 · Drag & drop enabled
           </span>
         </div>
 
@@ -523,7 +579,7 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
           type="button"
           onClick={onRunAction}
           disabled={!canRun}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-gradient-to-r from-blue-600 to-violet-600 hover:from-blue-500 hover:to-violet-500 text-white transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap shrink-0"
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-[#35C8F4] hover:bg-[#5AD3F7] text-[#090E18] transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed whitespace-nowrap shrink-0 glow-cyan-subtle"
         >
           {isLoading ? (
             <>

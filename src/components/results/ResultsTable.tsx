@@ -114,8 +114,8 @@ export const ResultsTable: React.FC<ResultsTableProps> = ({
       <EmptyState
         icon={ShieldCheck}
         title="Ready to Inspect Code"
-        description="Write code, load a sample template, or drop a file into the editor, then run analysis to inspect static checks and AI-powered bug diagnostics."
-        actionLabel="Run Analysis Now"
+        description="Select a file from the explorer, upload code, or drop a file into the dark editor, then click Run Analysis to inspect static findings and AI diagnostics."
+        actionLabel="Run Analysis"
         onAction={onRunScan}
       />
     );
@@ -123,20 +123,26 @@ export const ResultsTable: React.FC<ResultsTableProps> = ({
 
   return (
     <div className="space-y-4">
-      {/* Severity Summary Strip */}
-      <div className="bg-[#111827] border border-slate-800/90 rounded-xl p-4">
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+      {/* Severity Summary & Filters */}
+      <div className="panel-surface rounded-xl p-4">
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
           <button
             type="button"
             onClick={() => setSeverityFilter("all")}
-            className={`text-left p-2.5 rounded-lg border transition-colors cursor-pointer ${
+            className={`text-left p-3 rounded-lg border transition-colors cursor-pointer ${
               severityFilter === "all"
-                ? "bg-blue-500/10 border-blue-500/30"
-                : "bg-[#0B0F17] border-slate-800/80 hover:border-slate-700"
+                ? "bg-[#172235] border-[#35C8F4]/50 text-[#F1F5FA]"
+                : "bg-[#0C1220] border-[#243249] text-[#F1F5FA] hover:border-[#344868]"
             }`}
           >
-            <div className="text-[11px] text-slate-400">Total Issues</div>
-            <div className="text-lg font-semibold font-mono tabular-nums text-slate-100 mt-0.5">
+            <div
+              className={`font-mono text-[10px] uppercase tracking-wider ${
+                severityFilter === "all" ? "text-[#35C8F4]" : "text-[#94A3B8]"
+              }`}
+            >
+              Total
+            </div>
+            <div className="font-display text-xl font-bold tabular-nums mt-0.5">
               {counts.total}
             </div>
           </button>
@@ -144,14 +150,16 @@ export const ResultsTable: React.FC<ResultsTableProps> = ({
           <button
             type="button"
             onClick={() => setSeverityFilter("critical")}
-            className={`text-left p-2.5 rounded-lg border transition-colors cursor-pointer ${
+            className={`text-left p-3 rounded-lg border transition-colors cursor-pointer ${
               severityFilter === "critical"
-                ? "bg-red-500/10 border-red-500/30"
-                : "bg-[#0B0F17] border-slate-800/80 hover:border-slate-700"
+                ? "bg-[#F06464]/15 border-[#F06464]/50"
+                : "bg-[#0C1220] border-[#243249] hover:border-[#344868]"
             }`}
           >
-            <div className="text-[11px] text-red-400">Critical</div>
-            <div className="text-lg font-semibold font-mono tabular-nums text-slate-100 mt-0.5">
+            <div className="font-mono text-[10px] uppercase tracking-wider text-[#F06464]">
+              Critical
+            </div>
+            <div className="font-display text-xl font-bold tabular-nums text-[#F1F5FA] mt-0.5">
               {counts.critical}
             </div>
           </button>
@@ -159,14 +167,16 @@ export const ResultsTable: React.FC<ResultsTableProps> = ({
           <button
             type="button"
             onClick={() => setSeverityFilter("high")}
-            className={`text-left p-2.5 rounded-lg border transition-colors cursor-pointer ${
+            className={`text-left p-3 rounded-lg border transition-colors cursor-pointer ${
               severityFilter === "high"
-                ? "bg-orange-500/10 border-orange-500/30"
-                : "bg-[#0B0F17] border-slate-800/80 hover:border-slate-700"
+                ? "bg-[#FB923C]/15 border-[#FB923C]/50"
+                : "bg-[#0C1220] border-[#243249] hover:border-[#344868]"
             }`}
           >
-            <div className="text-[11px] text-orange-400">High</div>
-            <div className="text-lg font-semibold font-mono tabular-nums text-slate-100 mt-0.5">
+            <div className="font-mono text-[10px] uppercase tracking-wider text-[#FB923C]">
+              High
+            </div>
+            <div className="font-display text-xl font-bold tabular-nums text-[#F1F5FA] mt-0.5">
               {counts.high}
             </div>
           </button>
@@ -174,14 +184,16 @@ export const ResultsTable: React.FC<ResultsTableProps> = ({
           <button
             type="button"
             onClick={() => setSeverityFilter("warning")}
-            className={`text-left p-2.5 rounded-lg border transition-colors cursor-pointer ${
+            className={`text-left p-3 rounded-lg border transition-colors cursor-pointer ${
               severityFilter === "warning"
-                ? "bg-amber-500/10 border-amber-500/30"
-                : "bg-[#0B0F17] border-slate-800/80 hover:border-slate-700"
+                ? "bg-[#F5A742]/15 border-[#F5A742]/50"
+                : "bg-[#0C1220] border-[#243249] hover:border-[#344868]"
             }`}
           >
-            <div className="text-[11px] text-amber-400">Warnings</div>
-            <div className="text-lg font-semibold font-mono tabular-nums text-slate-100 mt-0.5">
+            <div className="font-mono text-[10px] uppercase tracking-wider text-[#F5A742]">
+              Warnings
+            </div>
+            <div className="font-display text-xl font-bold tabular-nums text-[#F1F5FA] mt-0.5">
               {counts.warning}
             </div>
           </button>
@@ -189,39 +201,41 @@ export const ResultsTable: React.FC<ResultsTableProps> = ({
           <button
             type="button"
             onClick={() => setSeverityFilter("info")}
-            className={`col-span-2 sm:col-span-1 text-left p-2.5 rounded-lg border transition-colors cursor-pointer ${
+            className={`col-span-2 sm:col-span-1 text-left p-3 rounded-lg border transition-colors cursor-pointer ${
               severityFilter === "info"
-                ? "bg-sky-500/10 border-sky-500/30"
-                : "bg-[#0B0F17] border-slate-800/80 hover:border-slate-700"
+                ? "bg-[#35C8F4]/15 border-[#35C8F4]/50"
+                : "bg-[#0C1220] border-[#243249] hover:border-[#344868]"
             }`}
           >
-            <div className="text-[11px] text-sky-400">Suggestions</div>
-            <div className="text-lg font-semibold font-mono tabular-nums text-slate-100 mt-0.5">
+            <div className="font-mono text-[10px] uppercase tracking-wider text-[#35C8F4]">
+              Suggestions
+            </div>
+            <div className="font-display text-xl font-bold tabular-nums text-[#F1F5FA] mt-0.5">
               {counts.info}
             </div>
           </button>
         </div>
 
         {/* Search & Source Filters */}
-        <div className="mt-3 pt-3 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2.5">
+        <div className="mt-3 pt-3 border-t border-[#243249] flex flex-wrap items-center justify-between gap-2.5">
           <div className="relative flex-1 min-w-[200px]">
-            <Search className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-3.5 h-3.5 text-[#94A3B8] absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search findings by message, category, or line..."
+              placeholder="Filter findings by message, category, or line..."
               aria-label="Search findings"
-              className="w-full bg-[#0B0F17] border border-slate-800 rounded-lg pl-8 pr-3 py-1.5 text-xs text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-blue-500"
+              className="w-full bg-[#0C1220] border border-[#243249] rounded-lg pl-8 pr-3 py-1.5 text-xs text-[#F1F5FA] placeholder:text-[#64748B] focus:outline-none focus:border-[#35C8F4]"
             />
           </div>
 
-          <div className="flex items-center gap-1 bg-[#0B0F17] p-1 rounded-lg border border-slate-800">
+          <div className="flex items-center gap-1 bg-[#0C1220] p-1 rounded-lg border border-[#243249]">
             {(
               [
-                { id: "all", label: "All Sources" },
+                { id: "all", label: "All" },
                 { id: "static", label: "Static Check" },
-                { id: "ai", label: "AI Findings" },
+                { id: "ai", label: "AI Analysis" },
               ] as const
             ).map((tab) => (
               <button
@@ -230,8 +244,8 @@ export const ResultsTable: React.FC<ResultsTableProps> = ({
                 onClick={() => setSourceFilter(tab.id)}
                 className={`px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
                   sourceFilter === tab.id
-                    ? "bg-slate-800 text-slate-100"
-                    : "text-slate-400 hover:text-slate-200"
+                    ? "bg-[#172235] text-[#35C8F4]"
+                    : "text-[#94A3B8] hover:text-[#F1F5FA]"
                 }`}
               >
                 {tab.label}
@@ -241,30 +255,30 @@ export const ResultsTable: React.FC<ResultsTableProps> = ({
         </div>
       </div>
 
-      {/* Findings Table */}
-      <div className="bg-[#111827] border border-slate-800/90 rounded-xl overflow-hidden">
-        <div className="px-4 py-2.5 bg-[#0E1420] border-b border-slate-800/90 flex items-center justify-between">
-          <span className="text-xs font-semibold text-slate-200">
+      {/* Findings List */}
+      <div className="panel-surface rounded-xl overflow-hidden">
+        <div className="px-4 py-2.5 bg-[#172235] border-b border-[#243249] flex items-center justify-between">
+          <span className="font-mono text-[11px] uppercase tracking-[0.08em] font-semibold text-[#F1F5FA]">
             Detected Findings ({filteredIssues.length})
           </span>
-          <span className="text-[11px] text-slate-500">
-            Click a finding to inspect details & line snippet
+          <span className="text-[11px] text-[#94A3B8]">
+            Select any row to inspect details
           </span>
         </div>
 
         {filteredIssues.length === 0 ? (
           <div className="p-8 text-center">
-            <CheckCircle2 className="w-8 h-8 text-emerald-400 mx-auto mb-2" />
-            <p className="text-sm font-medium text-slate-100">
+            <CheckCircle2 className="w-8 h-8 text-[#35D399] mx-auto mb-2" />
+            <p className="font-display text-sm font-semibold text-[#F1F5FA]">
               {issues.length === 0
                 ? "No defects detected in this scan"
                 : "No findings match your active filters"}
             </p>
-            <p className="text-xs text-slate-400 mt-1">
+            <p className="text-xs text-[#94A3B8] mt-1">
               {issues.length === 0
                 ? debugResult?.summary ||
                   "Both static checks and Gemini analysis passed cleanly."
-                : "Try clearing the search input or switching severity filters."}
+                : "Clear the search bar or switch severity filters."}
             </p>
           </div>
         ) : (
@@ -273,9 +287,7 @@ export const ResultsTable: React.FC<ResultsTableProps> = ({
               <IssueDetailPanel
                 key={issue.id}
                 issue={issue}
-                isExpanded={
-                  expandedIds[issue.id] ?? issue.source === "ai"
-                }
+                isExpanded={expandedIds[issue.id] ?? issue.source === "ai"}
                 onToggleExpand={() => toggleExpand(issue.id)}
                 onJumpToLine={onJumpToLine}
                 onToggleResolved={onToggleResolved}
@@ -286,16 +298,18 @@ export const ResultsTable: React.FC<ResultsTableProps> = ({
         )}
       </div>
 
-      {/* AI-Generated Recommendations & Code Fix Section (Clearly Separated) */}
+      {/* AI Assistant Panel */}
       {debugResult && (
-        <div className="bg-[#111827] border border-slate-800/90 rounded-xl overflow-hidden">
-          <div className="px-4 py-3 bg-[#0E1420] border-b border-slate-800/90 flex flex-wrap items-center justify-between gap-2">
+        <div className="panel-surface rounded-xl overflow-hidden glow-purple-subtle">
+          <div className="px-4 py-3 bg-[#172235] border-b border-[#243249] flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <Cpu className="w-4 h-4 text-violet-400" />
-              <span className="text-xs font-semibold text-slate-100">
-                AI-Generated Insights & Suggested Correction
+              <Cpu className="w-4 h-4 text-[#9875F5]" />
+              <span className="font-mono text-[11px] uppercase tracking-[0.08em] font-semibold text-[#F1F5FA]">
+                AI Assistant Insights & Correction
               </span>
-              <span className="text-[11px] text-slate-500">· Gemini</span>
+              <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-[#9875F5]/15 text-[#9875F5] border border-[#9875F5]/30">
+                Gemini
+              </span>
             </div>
 
             {debugResult.hasError && debugResult.fixedCode && (
@@ -304,8 +318,8 @@ export const ResultsTable: React.FC<ResultsTableProps> = ({
                 onClick={handleApplyMainFix}
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                   fixAppliedBanner
-                    ? "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
-                    : "bg-blue-600 hover:bg-blue-500 text-white"
+                    ? "bg-[#35D399]/15 text-[#35D399] border border-[#35D399]/40"
+                    : "bg-[#35C8F4] hover:bg-[#5AD3F7] text-[#090E18]"
                 }`}
               >
                 {fixAppliedBanner ? (
@@ -324,28 +338,27 @@ export const ResultsTable: React.FC<ResultsTableProps> = ({
           </div>
 
           <div className="p-4 space-y-4">
-            <div className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              <span className="font-semibold text-slate-100">Assessment: </span>
+            <div className="text-xs sm:text-sm text-[#94A3B8] leading-relaxed">
+              <span className="font-semibold text-[#F1F5FA]">Assessment: </span>
               {debugResult.summary}
             </div>
 
             {debugResult.fixRecommendation && (
-              <div className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                <span className="font-semibold text-violet-300">
+              <div className="text-xs sm:text-sm text-[#94A3B8] leading-relaxed">
+                <span className="font-semibold text-[#F1F5FA]">
                   Recommendation:{" "}
                 </span>
                 {debugResult.fixRecommendation}
               </div>
             )}
 
-            {/* Diff Highlights if returned by Gemini */}
             {debugResult.diff && debugResult.diff.length > 0 && (
               <div className="space-y-1.5">
-                <div className="flex items-center gap-1.5 text-xs font-medium text-slate-400">
-                  <GitCompare className="w-3.5 h-3.5 text-violet-400" />
+                <div className="flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-[#94A3B8]">
+                  <GitCompare className="w-3.5 h-3.5 text-[#35C8F4]" />
                   <span>Proposed Change Diff</span>
                 </div>
-                <div className="bg-[#090D14] border border-slate-800 rounded-lg p-3 font-mono text-xs overflow-x-auto space-y-1">
+                <div className="bg-[#0C1220] border border-[#243249] rounded-lg p-3 font-mono text-xs overflow-x-auto space-y-1">
                   {debugResult.diff.map((item, idx) => {
                     const isAdded = item.type === "added";
                     const isRemoved = item.type === "removed";
@@ -354,13 +367,13 @@ export const ResultsTable: React.FC<ResultsTableProps> = ({
                         key={idx}
                         className={`px-2 py-0.5 rounded ${
                           isAdded
-                            ? "bg-emerald-500/10 text-emerald-300"
+                            ? "bg-[#35D399]/15 text-[#35D399]"
                             : isRemoved
-                            ? "bg-red-500/10 text-red-300"
-                            : "text-slate-400"
+                            ? "bg-[#F06464]/15 text-[#F06464]"
+                            : "text-[#94A3B8]"
                         }`}
                       >
-                        <span className="inline-block w-4 select-none opacity-70">
+                        <span className="inline-block w-4 select-none opacity-75">
                           {isAdded ? "+" : isRemoved ? "-" : " "}
                         </span>
                         <span>{item.lineContent}</span>
@@ -373,11 +386,11 @@ export const ResultsTable: React.FC<ResultsTableProps> = ({
 
             {debugResult.hasError && debugResult.fixedCode && (
               <div className="space-y-1.5">
-                <div className="flex items-center gap-1.5 text-xs font-medium text-slate-400">
-                  <Code2 className="w-3.5 h-3.5 text-emerald-400" />
+                <div className="flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-[#94A3B8]">
+                  <Code2 className="w-3.5 h-3.5 text-[#35D399]" />
                   <span>Corrected Code Output</span>
                 </div>
-                <pre className="bg-[#090D14] border border-slate-800 rounded-lg p-3 font-mono text-xs text-emerald-300 overflow-x-auto leading-6">
+                <pre className="bg-[#0C1220] border border-[#243249] rounded-lg p-3.5 font-mono text-xs text-[#35D399] overflow-x-auto leading-6">
                   {debugResult.fixedCode}
                 </pre>
               </div>

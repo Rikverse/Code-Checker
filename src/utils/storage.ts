@@ -1,7 +1,8 @@
-import { ScanRecord, UserSettings } from "../types";
+import { ProjectItem, ScanRecord, UserSettings } from "../types";
 
 const HISTORY_STORAGE_KEY = "codechecker_scan_history_v1";
 const SETTINGS_STORAGE_KEY = "codechecker_user_settings_v1";
+const PROJECTS_STORAGE_KEY = "codechecker_projects_v1";
 
 export const DEFAULT_SETTINGS: UserSettings = {
   defaultLanguage: "javascript",
@@ -31,6 +32,25 @@ export function saveScanHistory(records: ScanRecord[]): void {
     localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(records.slice(0, 100)));
   } catch (err) {
     console.error("Failed to persist scan history", err);
+  }
+}
+
+export function loadProjects(): ProjectItem[] {
+  try {
+    const raw = localStorage.getItem(PROJECTS_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveProjects(projects: ProjectItem[]): void {
+  try {
+    localStorage.setItem(PROJECTS_STORAGE_KEY, JSON.stringify(projects.slice(0, 50)));
+  } catch (err) {
+    console.error("Failed to persist projects", err);
   }
 }
 

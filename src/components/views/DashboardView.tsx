@@ -1,38 +1,56 @@
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import {
   Activity,
   AlertOctagon,
   AlertTriangle,
   CheckCircle2,
+  ShieldCheck,
+  Timer,
   Plus,
   ArrowRight,
   Code2,
   Bug,
   Terminal,
-  BarChart3,
+  FolderOpen,
+  Calendar,
+  Eye,
+  EyeOff,
 } from "lucide-react";
-import { CodeSample, NavSection, ScanRecord, SeverityLevel } from "../../types";
+import {
+  AnalysisIssue,
+  CodeSample,
+  DateRangeFilter,
+  GranularityFilter,
+  NavSection,
+  ProjectItem,
+  ScanRecord,
+} from "../../types";
 import { StatCard } from "../ui/StatCard";
 import { SeverityBadge } from "../ui/SeverityBadge";
 import { EmptyState } from "../ui/EmptyState";
 import { SAMPLE_CODES } from "../../data/samples";
+import {
+  buildActivityAndTrendSeries,
+  buildLanguageDistribution,
+  buildSeverityDistribution,
+  computeDashboardMetrics,
+  getDevelopmentDemoScans,
+} from "../../utils/analytics";
+import { ActivityAreaChart } from "../analytics/ActivityAreaChart";
+import { ErrorDistributionDonutChart } from "../analytics/ErrorDistributionDonutChart";
+import { LanguageBarChart } from "../analytics/LanguageBarChart";
+import { QualityTrendLineChart } from "../analytics/QualityTrendLineChart";
+import { SeverityStackedBarChart } from "../analytics/SeverityStackedBarChart";
+import { PerformanceChart } from "../analytics/PerformanceChart";
 
 interface DashboardViewProps {
   scanHistory: ScanRecord[];
+  projects: ProjectItem[];
   onStartNewAnalysis: () => void;
   onSelectSample: (sample: CodeSample) => void;
   onOpenScan: (scan: ScanRecord) => void;
+  onOpenProject: (project: ProjectItem) => void;
   onNavigate: (section: NavSection) => void;
-  userName: string;
-}
-
-function getHighestSeverity(record: ScanRecord): SeverityLevel | "clean" {
-  const open = record.issues.filter((i) => !i.resolved);
-  if (open.some((i) => i.severity === "critical")) return "critical";
-  if (open.some((i) => i.severity === "high")) return "high";
-  if (open.some((i) => i.severity === "warning")) return "warning";
-  if (open.some((i) => i.severity === "info")) return "info";
-  return "clean";
 }
 
 function formatRelativeTime(iso: string): string {
@@ -47,292 +65,409 @@ function formatRelativeTime(iso: string): string {
 
 export const DashboardView: React.FC<DashboardViewProps> = ({
   scanHistory,
+  projects,
   onStartNewAnalysis,
   onSelectSample,
   onOpenScan,
+  onOpenProject,
   onNavigate,
-  userName,
 }) => {
-  const stats = useMemo(() => {
-    let errors = 0;
-    let warnings = 0;
-    let resolved = 0;
+  const [dateRange, setDateRange] = useState<DateRangeFilter>("30d");
+  const [granularity, setGranularity] = useState<GranularityFilter>("daily");
+  const isDevEnv = import.meta.env.DEV;
+  const [showDevDemo, setShowDevDemo] = useState<boolean>(isDevEnv);
 
-    for (const scan of scanHistory) {
-      resolved += scan.resolvedCount || 0;
+  const isUsingDemoData = isDevEnv && scanHistory.length === 0 && showDevDemo;
+
+  const activeScans = useMemo(() => {
+    if (scanHistory.length > 0) return scanHistory;
+    if (isUsingDemoData) return getDevelopmentDemoScans();
+    return [];
+  }, [scanHistory, isUsingDemoData]);
+
+  const metrics = useMemo(
+    () => computeDashboardMetrics(activeScans, dateRange),
+    [activeScans, dateRange]
+  );
+
+  const trendSeries = useMemo(
+    () => buildActivityAndTrendSeries(activeScans, dateRange, granularity),
+    [activeScans, dateRange, granularity]
+  );
+
+  const severitySlices = useMemo(
+    () => buildSeverityDistribution(activeScans, dateRange),
+    [activeScans, dateRange]
+  );
+
+  const languageBars = useMemo(
+    () => buildLanguageDistribution(activeScans, dateRange),
+    [activeScans, dateRange]
+  );
+
+  const latestIssues = useMemo(() => {
+    const items: { issue: AnalysisIssue; scan: ScanRecord; isDemo: boolean }[] =
+      [];
+    for (const scan of activeScans) {
       for (const issue of scan.issues) {
-        if (issue.severity === "critical" || issue.severity === "high") {
-          errors += 1;
-        } else {
-          warnings += 1;
-        }
+        items.push({ issue, scan, isDemo: isUsingDemoData });
+        if (items.length >= 5) return items;
       }
     }
-
-    return {
-      totalScans: scanHistory.length,
-      errorsDetected: errors,
-      warningsDetected: warnings,
-      resolvedIssues: resolved,
-    };
-  }, [scanHistory]);
-
-  // Real activity visualization data from the last 8 scans
-  const activitySeries = useMemo(() => {
-    const recent = [...scanHistory].slice(0, 8).reverse();
-    const maxIssues = Math.max(
-      1,
-      ...recent.map((s) => Math.max(s.issues.length, 1))
-    );
-    return recent.map((scan) => {
-      const errorCount = scan.issues.filter(
-        (i) => i.severity === "critical" || i.severity === "high"
-      ).length;
-      const warnCount = scan.issues.length - errorCount;
-      return {
-        id: scan.id,
-        label: scan.fileName,
-        total: scan.issues.length,
-        errors: errorCount,
-        warnings: warnCount,
-        heightPct: Math.max(12, Math.round((scan.issues.length / maxIssues) * 100)),
-        errorPct:
-          scan.issues.length > 0
-            ? Math.round((errorCount / scan.issues.length) * 100)
-            : 0,
-      };
-    });
-  }, [scanHistory]);
-
-  const recentScans = scanHistory.slice(0, 5);
+    return items;
+  }, [activeScans, isUsingDemoData]);
 
   return (
     <div className="space-y-6">
-      {/* Welcome Banner */}
-      <div className="bg-[#111827] border border-slate-800/90 rounded-xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="space-y-1 max-w-2xl">
-          <h1 className="text-xl sm:text-2xl font-semibold text-slate-50 tracking-tight">
-            Welcome back, {userName}
+      {/* Developer Intelligence Header */}
+      <section className="panel-surface rounded-xl p-6 sm:p-7 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        <div className="space-y-2 max-w-2xl">
+          <div className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#35C8F4]">
+            Code-Checker · AI Developer Intelligence
+          </div>
+          <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#F1F5FA] tracking-tight leading-tight">
+            Developer Intelligence
           </h1>
-          <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">
-            Inspect source code with deterministic static checks and Gemini-powered
-            debugging, line-by-line explanations, and stack trace translation.
+          <p className="text-sm sm:text-base text-[#94A3B8] leading-relaxed">
+            Monitor code quality. Detect issues. Build better software.
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={onStartNewAnalysis}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-xs sm:text-sm font-semibold bg-gradient-to-r from-blue-600 to-violet-600 hover:from-blue-500 hover:to-violet-500 text-white transition-all cursor-pointer whitespace-nowrap shrink-0"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Start New Analysis</span>
-        </button>
-      </div>
-
-      {/* 4 KPI Statistic Cards connected to real application data */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <StatCard
-          label="Total Scans"
-          value={stats.totalScans}
-          subtitle={
-            stats.totalScans === 0
-              ? "No scans recorded yet"
-              : "Persisted across workspace sessions"
-          }
-          icon={Activity}
-          tone="blue"
-        />
-        <StatCard
-          label="Total Errors Detected"
-          value={stats.errorsDetected}
-          subtitle="Critical & high-severity findings"
-          icon={AlertOctagon}
-          tone="red"
-        />
-        <StatCard
-          label="Warnings Detected"
-          value={stats.warningsDetected}
-          subtitle="Warnings & code suggestions"
-          icon={AlertTriangle}
-          tone="amber"
-        />
-        <StatCard
-          label="Successfully Resolved"
-          value={stats.resolvedIssues}
-          subtitle="Applied fixes & resolved issues"
-          icon={CheckCircle2}
-          tone="emerald"
-        />
-      </div>
-
-      {/* Main Content Split: Activity Visualization & Recent History */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-        {/* Activity Visualization */}
-        <div className="lg:col-span-5 bg-[#111827] border border-slate-800/90 rounded-xl p-5 flex flex-col">
-          <div className="flex items-center justify-between gap-2 mb-4">
-            <div>
-              <h2 className="text-sm font-semibold text-slate-100">
-                Analysis Activity
-              </h2>
-              <p className="text-xs text-slate-400">
-                Issues detected across recent scans
-              </p>
-            </div>
-            <BarChart3 className="w-4 h-4 text-blue-400 shrink-0" />
+        <div className="flex flex-wrap items-center gap-3 shrink-0">
+          {/* Date-Range Filter */}
+          <div className="flex items-center gap-1 bg-[#0C1220] p-1 rounded-lg border border-[#243249]">
+            <Calendar className="w-3.5 h-3.5 text-[#94A3B8] ml-2 mr-1" />
+            {(
+              [
+                { id: "7d", label: "7D" },
+                { id: "30d", label: "30D" },
+                { id: "all", label: "All Time" },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setDateRange(opt.id)}
+                className={`px-2.5 py-1.5 rounded-md font-mono text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                  dateRange === opt.id
+                    ? "bg-[#172235] text-[#35C8F4]"
+                    : "text-[#94A3B8] hover:text-[#F1F5FA]"
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
           </div>
 
-          {activitySeries.length === 0 ? (
-            <div className="flex-1 flex flex-col items-center justify-center text-center py-10 px-4 border border-dashed border-slate-800 rounded-lg bg-[#0B0F17]/50">
-              <BarChart3 className="w-6 h-6 text-slate-500 mb-2" />
-              <p className="text-xs font-medium text-slate-300">
-                No scan activity yet
-              </p>
-              <p className="text-xs text-slate-500 mt-1 max-w-xs">
-                Run an analysis or load a sample template below to populate real
-                activity metrics.
-              </p>
-            </div>
-          ) : (
-            <div className="flex-1 flex flex-col justify-between gap-4">
-              <div className="flex items-end gap-3 h-48 pt-4 px-2 border-b border-slate-800/80">
-                {activitySeries.map((bar) => (
-                  <div
-                    key={bar.id}
-                    className="flex-1 flex flex-col items-center justify-end h-full gap-1.5 min-w-0"
-                  >
-                    <span className="text-[11px] font-mono tabular-nums text-slate-400">
-                      {bar.total}
-                    </span>
-                    <div
-                      className="w-full max-w-[34px] rounded-t-md bg-blue-500/80 overflow-hidden flex flex-col justify-end transition-all"
-                      style={{ height: `${bar.heightPct}%` }}
-                      title={`${bar.label}: ${bar.errors} errors, ${bar.warnings} warnings`}
-                    >
-                      {bar.errors > 0 && (
-                        <div
-                          className="w-full bg-red-500/85"
-                          style={{ height: `${bar.errorPct}%` }}
-                        />
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              <div className="flex items-center justify-between text-[11px] text-slate-400">
-                <div className="flex items-center gap-4">
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className="w-2.5 h-2.5 rounded-sm bg-red-500/85 inline-block" />
-                    Errors
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className="w-2.5 h-2.5 rounded-sm bg-blue-500/80 inline-block" />
-                    Warnings & Info
-                  </span>
-                </div>
-                <span className="font-mono tabular-nums">
-                  Last {activitySeries.length} scans
-                </span>
-              </div>
-            </div>
-          )}
+          <button
+            type="button"
+            onClick={onStartNewAnalysis}
+            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg text-xs sm:text-sm font-semibold bg-[#35C8F4] hover:bg-[#5AD3F7] text-[#090E18] transition-colors cursor-pointer whitespace-nowrap glow-cyan-subtle"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Analyze New Code</span>
+          </button>
         </div>
+      </section>
 
-        {/* Recent Analysis History */}
-        <div className="lg:col-span-7 bg-[#111827] border border-slate-800/90 rounded-xl overflow-hidden flex flex-col">
-          <div className="px-5 py-4 border-b border-slate-800/90 flex items-center justify-between gap-3">
+      {/* Development-Only Sample Preview Banner */}
+      {isDevEnv && scanHistory.length === 0 && (
+        <div className="bg-[#172235]/80 border border-[#9875F5]/30 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div className="flex items-center gap-2.5 text-[#F1F5FA]">
+            <span className="font-mono text-[10px] uppercase tracking-wider px-2 py-0.5 rounded bg-[#9875F5]/15 text-[#9875F5] border border-[#9875F5]/30 font-semibold">
+              Dev Preview
+            </span>
+            <span className="text-[#94A3B8]">
+              {isUsingDemoData
+                ? "Showing clearly identified sample telemetry until you run your first real scan."
+                : "Sample preview hidden. Showing true empty production telemetry."}
+            </span>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setShowDevDemo((v) => !v)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-[#0C1220] hover:bg-[#111A2A] text-[#F1F5FA] border border-[#243249] transition-colors cursor-pointer whitespace-nowrap"
+          >
+            {isUsingDemoData ? (
+              <>
+                <EyeOff className="w-3.5 h-3.5 text-[#94A3B8]" />
+                <span>Show Empty State</span>
+              </>
+            ) : (
+              <>
+                <Eye className="w-3.5 h-3.5 text-[#35C8F4]" />
+                <span>Preview Sample Data</span>
+              </>
+            )}
+          </button>
+        </div>
+      )}
+
+      {/* 6 Advanced Statistics Cards */}
+      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <StatCard
+          label="Total Code Scans"
+          value={metrics.totalScans}
+          subtitle={
+            metrics.totalScans === 0
+              ? "No scans in range"
+              : isUsingDemoData
+              ? "Sample preview scans"
+              : "Recorded across workspace"
+          }
+          icon={Activity}
+          tone="cyan"
+          delta={metrics.deltas.scans}
+        />
+
+        <StatCard
+          label="Errors Detected"
+          value={metrics.errorsDetected}
+          subtitle="Critical & high-severity issues"
+          icon={AlertOctagon}
+          tone="red"
+          delta={metrics.deltas.errors}
+          invertDeltaColor
+        />
+
+        <StatCard
+          label="Warnings"
+          value={metrics.warningsCount}
+          subtitle="Non-fatal quality warnings"
+          icon={AlertTriangle}
+          tone="orange"
+          delta={metrics.deltas.warnings}
+          invertDeltaColor
+        />
+
+        <StatCard
+          label="Successful Analyses"
+          value={metrics.successfulAnalyses}
+          subtitle="Clean scans & completed runs"
+          icon={CheckCircle2}
+          tone="emerald"
+          delta={metrics.deltas.successful}
+        />
+
+        <StatCard
+          label="Code Quality Score"
+          value={
+            metrics.qualityScore !== null ? `${metrics.qualityScore}/100` : "--"
+          }
+          subtitle={
+            metrics.qualityScore !== null
+              ? "Weighted by open issue severity"
+              : "Run a scan to calculate"
+          }
+          icon={ShieldCheck}
+          tone="purple"
+          delta={metrics.deltas.quality}
+        />
+
+        <StatCard
+          label="Average Analysis Time"
+          value={
+            metrics.avgDurationSec !== null ? `${metrics.avgDurationSec}s` : "--"
+          }
+          subtitle={
+            metrics.avgDurationSec !== null
+              ? "Static + Gemini turnaround"
+              : "Measured on next scan"
+          }
+          icon={Timer}
+          tone="cyan"
+          delta={metrics.deltas.duration}
+          invertDeltaColor
+        />
+      </section>
+
+      {/* Charts Row 1: Activity Area Chart & Error Distribution Donut */}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+        <div className="lg:col-span-7">
+          <ActivityAreaChart
+            data={trendSeries}
+            granularity={granularity}
+            onGranularityChange={setGranularity}
+          />
+        </div>
+        <div className="lg:col-span-5">
+          <ErrorDistributionDonutChart data={severitySlices} />
+        </div>
+      </section>
+
+      {/* Charts Row 2: Code Quality Trends Line Chart & Programming Languages Bar Chart */}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+        <div className="lg:col-span-6">
+          <QualityTrendLineChart data={trendSeries} />
+        </div>
+        <div className="lg:col-span-6">
+          <LanguageBarChart data={languageBars} />
+        </div>
+      </section>
+
+      {/* Charts Row 3: Error Severity Stacked Bar Chart & Analysis Performance Chart */}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+        <div className="lg:col-span-6">
+          <SeverityStackedBarChart data={trendSeries} />
+        </div>
+        <div className="lg:col-span-6">
+          <PerformanceChart data={trendSeries} />
+        </div>
+      </section>
+
+      {/* Diagnostics & Projects Split */}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+        {/* Latest Detected Issues */}
+        <div className="lg:col-span-7 panel-surface rounded-xl overflow-hidden flex flex-col">
+          <div className="px-5 py-4 border-b border-[#243249] flex items-center justify-between gap-3">
             <div>
-              <h2 className="text-sm font-semibold text-slate-100">
-                Recent Analysis History
+              <div className="font-mono text-[10px] uppercase tracking-[0.1em] text-[#94A3B8]">
+                Diagnostics Feed
+              </div>
+              <h2 className="font-display text-base sm:text-lg font-semibold text-[#F1F5FA] mt-0.5">
+                Latest Detected Issues
               </h2>
-              <p className="text-xs text-slate-400">
-                Click any scan to reopen it in the workspace
-              </p>
             </div>
             {scanHistory.length > 0 && (
               <button
                 type="button"
                 onClick={() => onNavigate("history")}
-                className="text-xs font-medium text-blue-400 hover:text-blue-300 inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                className="text-xs font-medium text-[#35C8F4] hover:underline inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
               >
-                <span>View all</span>
+                <span>Scan history</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
             )}
           </div>
 
-          {recentScans.length === 0 ? (
+          {latestIssues.length === 0 ? (
             <div className="p-6 flex-1 flex items-center justify-center">
               <EmptyState
                 icon={Code2}
-                title="No Scan History Recorded"
-                description="Your completed bug scans, code explanations, and stack trace translations will appear here."
-                actionLabel="Start First Scan"
+                title={
+                  activeScans.length === 0
+                    ? "No Issues Recorded Yet"
+                    : "All Recent Scans Passed Cleanly"
+                }
+                description={
+                  activeScans.length === 0
+                    ? "Detected errors, warnings, and suggestions from your scans will surface here."
+                    : "Your recent scans reported zero open defects."
+                }
+                actionLabel="Analyze New Code"
                 onAction={onStartNewAnalysis}
               />
             </div>
           ) : (
-            <div className="overflow-x-auto flex-1">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="border-b border-slate-800/80 text-[11px] font-medium text-slate-500 bg-[#0E1420]">
-                    <th className="py-2.5 px-4">File / Target</th>
-                    <th className="py-2.5 px-4">Mode</th>
-                    <th className="py-2.5 px-4">Status</th>
-                    <th className="py-2.5 px-4 text-right">Issues</th>
-                    <th className="py-2.5 px-4 text-right">When</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-800/70 text-xs">
-                  {recentScans.map((scan) => (
-                    <tr
-                      key={scan.id}
-                      onClick={() => onOpenScan(scan)}
-                      className="hover:bg-slate-800/40 transition-colors cursor-pointer h-11"
-                    >
-                      <td className="py-2 px-4 font-mono text-slate-200 truncate max-w-[180px]">
-                        {scan.fileName}
-                      </td>
-                      <td className="py-2 px-4 text-slate-400 capitalize">
-                        {scan.mode} · {scan.language}
-                      </td>
-                      <td className="py-2 px-4">
-                        <SeverityBadge
-                          severity={getHighestSeverity(scan)}
-                          compact
-                        />
-                      </td>
-                      <td className="py-2 px-4 text-right font-mono tabular-nums text-slate-300">
-                        {scan.issues.length}
-                      </td>
-                      <td className="py-2 px-4 text-right text-slate-500 whitespace-nowrap tabular-nums">
-                        {formatRelativeTime(scan.timestamp)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <div className="divide-y divide-[#243249]">
+              {latestIssues.map(({ issue, scan, isDemo }) => (
+                <button
+                  key={`${scan.id}-${issue.id}`}
+                  type="button"
+                  onClick={() =>
+                    isDemo ? onStartNewAnalysis() : onOpenScan(scan)
+                  }
+                  className="w-full text-left px-5 py-3.5 hover:bg-[#172235]/60 transition-colors cursor-pointer flex items-center justify-between gap-4"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <SeverityBadge
+                      severity={issue.resolved ? "clean" : issue.severity}
+                      compact
+                    />
+                    <div className="min-w-0">
+                      <div className="text-xs sm:text-sm font-semibold text-[#F1F5FA] truncate">
+                        {issue.title}
+                      </div>
+                      <div className="font-mono text-[11px] text-[#94A3B8] truncate">
+                        {issue.fileName}
+                        {issue.line !== null ? ` · Line ${issue.line}` : ""}
+                      </div>
+                    </div>
+                  </div>
+                  <span className="font-mono text-[11px] text-[#94A3B8] whitespace-nowrap shrink-0 tabular-nums">
+                    {formatRelativeTime(scan.timestamp)}
+                  </span>
+                </button>
+              ))}
             </div>
           )}
         </div>
-      </div>
 
-      {/* Starter Code Templates */}
-      <div className="bg-[#111827] border border-slate-800/90 rounded-xl p-5 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="text-sm font-semibold text-slate-100">
-              Starter Code Templates & Stack Traces
-            </h2>
-            <p className="text-xs text-slate-400">
-              Load a pre-configured snippet directly into the Code Analysis
-              workspace
-            </p>
+        {/* Recent Projects */}
+        <div className="lg:col-span-5 panel-surface rounded-xl p-5 flex flex-col">
+          <div className="flex items-center justify-between gap-2 mb-4">
+            <div>
+              <div className="font-mono text-[10px] uppercase tracking-[0.1em] text-[#94A3B8]">
+                Repository Files
+              </div>
+              <h2 className="font-display text-base sm:text-lg font-semibold text-[#F1F5FA] mt-0.5">
+                Recent Projects
+              </h2>
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigate("projects")}
+              className="text-xs font-medium text-[#35C8F4] hover:underline inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+            >
+              <span>All projects</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
           </div>
+
+          {projects.length === 0 ? (
+            <div className="flex-1 flex flex-col items-center justify-center text-center py-8 px-4 border border-dashed border-[#243249] rounded-lg bg-[#0C1220]/70">
+              <FolderOpen className="w-5 h-5 text-[#9875F5] mb-2" />
+              <p className="font-display text-sm font-semibold text-[#F1F5FA]">
+                No saved projects yet
+              </p>
+              <p className="text-xs text-[#94A3B8] mt-1 max-w-xs">
+                Save any file from the Code Analyzer toolbar or create a project
+                in Projects.
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              {projects.slice(0, 4).map((proj) => (
+                <button
+                  key={proj.id}
+                  type="button"
+                  onClick={() => onOpenProject(proj)}
+                  className="w-full text-left bg-[#172235]/65 hover:bg-[#172235] border border-[#243249] hover:border-[#35C8F4]/40 rounded-lg p-3.5 transition-colors cursor-pointer flex items-center justify-between gap-3"
+                >
+                  <div className="min-w-0">
+                    <div className="text-xs sm:text-sm font-semibold text-[#F1F5FA] truncate">
+                      {proj.name}
+                    </div>
+                    <div className="font-mono text-[11px] text-[#94A3B8] truncate mt-0.5">
+                      {proj.fileName} · {proj.language.toUpperCase()}
+                    </div>
+                  </div>
+                  <ArrowRight className="w-4 h-4 text-[#35C8F4] shrink-0" />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* Starter Sample Library */}
+      <section className="panel-surface rounded-xl p-5 sm:p-6 space-y-4">
+        <div className="flex flex-wrap items-end justify-between gap-2 pb-3 border-b border-[#243249]">
+          <div>
+            <div className="font-mono text-[10px] uppercase tracking-[0.1em] text-[#94A3B8]">
+              Quick Start Library
+            </div>
+            <h2 className="font-display text-base sm:text-lg font-semibold text-[#F1F5FA] mt-0.5">
+              Starter Code & Stack Trace Samples
+            </h2>
+          </div>
+          <span className="text-xs text-[#94A3B8]">
+            Select any snippet to launch in the Code Analyzer
+          </span>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {SAMPLE_CODES.map((sample) => {
             const Icon =
               sample.category === "debugger"
@@ -345,35 +480,33 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 key={sample.id}
                 type="button"
                 onClick={() => onSelectSample(sample)}
-                className="text-left bg-[#0B0F17] hover:bg-slate-800/50 border border-slate-800/90 hover:border-slate-700 rounded-lg p-4 transition-colors cursor-pointer flex flex-col justify-between gap-3 group"
+                className="text-left bg-[#172235]/60 hover:bg-[#172235] border border-[#243249] hover:border-[#35C8F4]/40 rounded-lg p-4 transition-colors cursor-pointer flex flex-col justify-between gap-3 group"
               >
                 <div className="space-y-1.5">
-                  <div className="flex items-center justify-between gap-2 text-[11px] text-slate-400">
-                    <span className="inline-flex items-center gap-1.5 font-medium text-slate-300 capitalize">
-                      <Icon className="w-3.5 h-3.5 text-blue-400" />
+                  <div className="flex items-center justify-between gap-2 font-mono text-[10px] uppercase tracking-wider text-[#94A3B8]">
+                    <span className="inline-flex items-center gap-1.5 text-[#35C8F4] font-medium">
+                      <Icon className="w-3.5 h-3.5" />
                       {sample.category}
                     </span>
-                    <span className="font-mono uppercase text-slate-400">
-                      {sample.language}
-                    </span>
+                    <span>{sample.language}</span>
                   </div>
-                  <div className="text-xs sm:text-sm font-semibold text-slate-100 group-hover:text-blue-300 transition-colors">
+                  <div className="font-display text-sm font-semibold text-[#F1F5FA]">
                     {sample.title}
                   </div>
-                  <p className="text-xs text-slate-400 line-clamp-2 leading-relaxed">
+                  <p className="text-xs text-[#94A3B8] line-clamp-2 leading-relaxed">
                     {sample.description}
                   </p>
                 </div>
 
-                <div className="flex items-center justify-between text-xs font-medium text-blue-400">
-                  <span>Open in Workspace</span>
+                <div className="flex items-center justify-between text-xs font-medium text-[#35C8F4]">
+                  <span>Open in Analyzer</span>
                   <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
                 </div>
               </button>
             );
           })}
         </div>
-      </div>
+      </section>
     </div>
   );
 };

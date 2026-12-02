@@ -15,31 +15,35 @@ interface SeverityBadgeProps {
 
 const CONFIG: Record<
   SeverityLevel | "clean",
-  { label: string; classes: string; icon: React.ComponentType<{ className?: string }> }
+  {
+    label: string;
+    classes: string;
+    icon: React.ComponentType<{ className?: string }>;
+  }
 > = {
   critical: {
     label: "Critical",
-    classes: "text-red-400 bg-red-500/10 border-red-500/25",
+    classes: "text-[#F06464] bg-[#F06464]/10 border-[#F06464]/30",
     icon: AlertOctagon,
   },
   high: {
     label: "High",
-    classes: "text-orange-400 bg-orange-500/10 border-orange-500/25",
+    classes: "text-[#FB923C] bg-[#FB923C]/10 border-[#FB923C]/30",
     icon: ShieldAlert,
   },
   warning: {
     label: "Warning",
-    classes: "text-amber-400 bg-amber-500/10 border-amber-500/25",
+    classes: "text-[#F5A742] bg-[#F5A742]/10 border-[#F5A742]/30",
     icon: AlertTriangle,
   },
   info: {
-    label: "Info",
-    classes: "text-sky-400 bg-sky-500/10 border-sky-500/25",
+    label: "Suggestion",
+    classes: "text-[#35C8F4] bg-[#35C8F4]/10 border-[#35C8F4]/30",
     icon: Info,
   },
   clean: {
     label: "Passed",
-    classes: "text-emerald-400 bg-emerald-500/10 border-emerald-500/25",
+    classes: "text-[#35D399] bg-[#35D399]/10 border-[#35D399]/30",
     icon: CheckCircle2,
   },
 };
@@ -53,8 +57,8 @@ export const SeverityBadge: React.FC<SeverityBadgeProps> = ({
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-md border font-medium whitespace-nowrap shrink-0 ${
-        compact ? "px-2 py-0.5 text-[11px]" : "px-2.5 py-1 text-xs"
+      className={`inline-flex items-center gap-1.5 rounded border font-mono uppercase tracking-[0.05em] font-medium whitespace-nowrap shrink-0 ${
+        compact ? "px-2 py-0.5 text-[10px]" : "px-2.5 py-1 text-[11px]"
       } ${item.classes}`}
     >
       <Icon className={compact ? "w-3 h-3" : "w-3.5 h-3.5"} />

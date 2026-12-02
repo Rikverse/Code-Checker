@@ -76,9 +76,22 @@ export type TabType = "explainer" | "debugger" | "terminal" | "samples";
 export type NavSection =
   | "dashboard"
   | "analysis"
+  | "projects"
   | "history"
   | "reports"
+  | "ai-suggestions"
   | "settings";
+
+export interface ProjectItem {
+  id: string;
+  name: string;
+  fileName: string;
+  language: LanguageType;
+  description: string;
+  code: string;
+  updatedAt: string;
+  lastIssueCount?: number;
+}
 
 export type AnalysisMode = "debugger" | "explainer" | "terminal";
 
@@ -113,6 +126,7 @@ export interface ScanRecord {
   issues: AnalysisIssue[];
   summary: string;
   resolvedCount: number;
+  durationMs?: number;
   debugResult?: DebugResponse | null;
   explanationResult?: ExplanationResponse | null;
   terminalResult?: ErrorTranslationResponse | null;
@@ -136,3 +150,6 @@ export interface ToastMessage {
   title: string;
   description?: string;
 }
+
+export type DateRangeFilter = "7d" | "30d" | "all";
+export type GranularityFilter = "daily" | "weekly";

@@ -1,15 +1,36 @@
 import express from "express";
+import fs from "fs";
 import path from "path";
-import { createServer as createViteServer } from "vite";
 import { GoogleGenAI, Type } from "@google/genai";
 import dotenv from "dotenv";
 
 dotenv.config();
 
 const app = express();
-const PORT = 3000;
+const PORT = Number(process.env.PORT) || 3000;
+const isProduction =
+  process.env.NODE_ENV === "production" ||
+  path.basename(process.argv[1] || "") === "server.cjs";
 
+const MAX_CODE_CHARS = 200_000;
+
+app.disable("x-powered-by");
 app.use(express.json({ limit: "5mb" }));
+
+// Handle malformed JSON request bodies cleanly
+app.use(
+  (
+    err: Error & { status?: number; type?: string },
+    _req: express.Request,
+    res: express.Response,
+    next: express.NextFunction
+  ) => {
+    if (err?.type === "entity.parse.failed" || err?.status === 400) {
+      return res.status(400).json({ error: "Invalid JSON request body." });
+    }
+    next(err);
+  }
+);
 
 // Initialize Gemini Client lazily or gracefully
 function getGeminiClient() {
@@ -27,15 +48,39 @@ function getGeminiClient() {
   });
 }
 
+function normalizeLabel(value: unknown, fallback: string): string {
+  if (typeof value !== "string") return fallback;
+  const cleaned = value.trim().slice(0, 40);
+  return cleaned || fallback;
+}
+
+// ----------------------------------------------------
+// 0. GET /api/health - Render & Runtime Health Probe
+// ----------------------------------------------------
+app.get("/api/health", (_req, res) => {
+  res.status(200).json({
+    status: "ok",
+    environment: isProduction ? "production" : "development",
+    uptime: Math.round(process.uptime()),
+    geminiConfigured: Boolean(process.env.GEMINI_API_KEY),
+  });
+});
+
 // ----------------------------------------------------
 // 1. POST /api/explain - Line-by-line Code Explainer
 // ----------------------------------------------------
 app.post("/api/explain", async (req, res) => {
   try {
-    const { language = "javascript", code, level = "beginner" } = req.body;
+    const body = req.body && typeof req.body === "object" ? req.body : {};
+    const language = normalizeLabel(body.language, "javascript");
+    const level = normalizeLabel(body.level, "beginner");
+    const code = body.code;
 
     if (!code || typeof code !== "string" || !code.trim()) {
       return res.status(400).json({ error: "Code content is required." });
+    }
+    if (code.length > MAX_CODE_CHARS) {
+      return res.status(413).json({ error: "Code payload exceeds maximum allowed size." });
     }
 
     const ai = getGeminiClient();
@@ -105,11 +150,11 @@ Analyze the code and return structured JSON matching the schema.`;
     const responseText = response.text || "{}";
     const data = JSON.parse(responseText);
     res.json(data);
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Error in /api/explain:", error);
-    res.status(500).json({
-      error: error?.message || "Failed to analyze and explain code.",
-    });
+    const message =
+      error instanceof Error ? error.message : "Failed to analyze and explain code.";
+    res.status(500).json({ error: message });
   }
 });
 
@@ -118,10 +163,15 @@ Analyze the code and return structured JSON matching the schema.`;
 // ----------------------------------------------------
 app.post("/api/debug", async (req, res) => {
   try {
-    const { language = "javascript", code } = req.body;
+    const body = req.body && typeof req.body === "object" ? req.body : {};
+    const language = normalizeLabel(body.language, "javascript");
+    const code = body.code;
 
     if (!code || typeof code !== "string" || !code.trim()) {
       return res.status(400).json({ error: "Code content is required for debugging." });
+    }
+    if (code.length > MAX_CODE_CHARS) {
+      return res.status(413).json({ error: "Code payload exceeds maximum allowed size." });
     }
 
     const ai = getGeminiClient();
@@ -191,11 +241,10 @@ Debug this code and return JSON matching the schema.`;
     const responseText = response.text || "{}";
     const data = JSON.parse(responseText);
     res.json(data);
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Error in /api/debug:", error);
-    res.status(500).json({
-      error: error?.message || "Failed to debug code.",
-    });
+    const message = error instanceof Error ? error.message : "Failed to debug code.";
+    res.status(500).json({ error: message });
   }
 });
 
@@ -204,10 +253,15 @@ Debug this code and return JSON matching the schema.`;
 // ----------------------------------------------------
 app.post("/api/explain-error", async (req, res) => {
   try {
-    const { language = "general", error } = req.body;
+    const body = req.body && typeof req.body === "object" ? req.body : {};
+    const language = normalizeLabel(body.language, "general");
+    const errorInput = body.error;
 
-    if (!error || typeof error !== "string" || !error.trim()) {
+    if (!errorInput || typeof errorInput !== "string" || !errorInput.trim()) {
       return res.status(400).json({ error: "Terminal error trace is required." });
+    }
+    if (errorInput.length > MAX_CODE_CHARS) {
+      return res.status(413).json({ error: "Terminal trace exceeds maximum allowed size." });
     }
 
     const ai = getGeminiClient();
@@ -226,7 +280,7 @@ Structure your output into 4 core sections:
 
 Terminal / Stack Trace Error:
 \`\`\`
-${error}
+${errorInput}
 \`\`\`
 
 Translate this error into beginner-friendly JSON matching the schema.`;
@@ -258,32 +312,51 @@ Translate this error into beginner-friendly JSON matching the schema.`;
     const responseText = response.text || "{}";
     const data = JSON.parse(responseText);
     res.json(data);
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("Error in /api/explain-error:", err);
-    res.status(500).json({
-      error: err?.message || "Failed to translate terminal error.",
-    });
+    const message =
+      err instanceof Error ? err.message : "Failed to translate terminal error.";
+    res.status(500).json({ error: message });
   }
+});
+
+// Return JSON 404 for unmatched API routes rather than falling through to SPA HTML
+app.all("/api/*", (_req, res) => {
+  res.status(404).json({ error: "API endpoint not found." });
 });
 
 // Vite middleware & Static Serving
 async function startServer() {
-  if (process.env.NODE_ENV !== "production") {
+  if (!isProduction) {
+    const { createServer: createViteServer } = await import("vite");
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: "spa",
     });
     app.use(vite.middlewares);
   } else {
-    const distPath = path.join(process.cwd(), "dist");
-    app.use(express.static(distPath));
+    const distPath = path.resolve(process.cwd(), "dist");
+    const indexHtmlPath = path.join(distPath, "index.html");
+    app.use(express.static(distPath, { index: false }));
+
     app.get("*", (req, res) => {
-      res.sendFile(path.join(distPath, "index.html"));
+      if (req.path.startsWith("/assets/") || path.extname(req.path)) {
+        return res.status(404).type("text/plain").send("Asset not found");
+      }
+      if (!fs.existsSync(indexHtmlPath)) {
+        return res
+          .status(500)
+          .type("text/plain")
+          .send("Production build missing: dist/index.html not found. Run npm run build.");
+      }
+      res.sendFile(indexHtmlPath);
     });
   }
 
   app.listen(PORT, "0.0.0.0", () => {
-    console.log(`CodeLens Server running on http://0.0.0.0:${PORT}`);
+    console.log(
+      `CodeLens Server running in ${isProduction ? "production" : "development"} mode on http://0.0.0.0:${PORT}`
+    );
   });
 }
 

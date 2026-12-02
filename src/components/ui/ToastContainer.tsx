@@ -22,10 +22,10 @@ const ICONS = {
 };
 
 const ICON_COLORS = {
-  success: "text-emerald-400",
-  error: "text-red-400",
-  warning: "text-amber-400",
-  info: "text-blue-400",
+  success: "text-[#35D399]",
+  error: "text-[#F06464]",
+  warning: "text-[#F5A742]",
+  info: "text-[#35C8F4]",
 };
 
 export const ToastContainer: React.FC<ToastContainerProps> = ({
@@ -47,15 +47,17 @@ export const ToastContainer: React.FC<ToastContainerProps> = ({
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 8, scale: 0.98 }}
               transition={{ duration: 0.18 }}
-              className="pointer-events-auto bg-[#161F30] border border-slate-700/90 rounded-xl p-3.5 shadow-xl flex items-start gap-3"
+              className="pointer-events-auto bg-[#172235] border border-[#243249] rounded-xl p-3.5 shadow-xl flex items-start gap-3"
             >
-              <Icon className={`w-4 h-4 shrink-0 mt-0.5 ${ICON_COLORS[toast.type]}`} />
+              <Icon
+                className={`w-4 h-4 shrink-0 mt-0.5 ${ICON_COLORS[toast.type]}`}
+              />
               <div className="flex-1 min-w-0">
-                <p className="text-xs font-semibold text-slate-100">
+                <p className="text-xs font-semibold text-[#F1F5FA]">
                   {toast.title}
                 </p>
                 {toast.description && (
-                  <p className="text-xs text-slate-400 mt-0.5 leading-relaxed">
+                  <p className="text-xs text-[#94A3B8] mt-0.5 leading-relaxed">
                     {toast.description}
                   </p>
                 )}
@@ -63,7 +65,7 @@ export const ToastContainer: React.FC<ToastContainerProps> = ({
               <button
                 onClick={() => onDismiss(toast.id)}
                 aria-label="Dismiss notification"
-                className="text-slate-500 hover:text-slate-300 transition-colors cursor-pointer shrink-0"
+                className="text-[#94A3B8] hover:text-[#F1F5FA] transition-colors cursor-pointer shrink-0"
               >
                 <X className="w-3.5 h-3.5" />
               </button>

@@ -3,9 +3,18 @@
 @layer base {
   html,
   body {
-    background-color: #0b0f17;
-    color: #e2e8f0;
-    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: #090E18;
+    color: #F1F5FA;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    color-scheme: dark;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  .font-display {
+    font-family: 'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
   }
 
   button:focus-visible,
@@ -13,9 +22,13 @@
   input:focus-visible,
   select:focus-visible,
   textarea:focus-visible {
-    outline: 2px solid #3b82f6;
+    outline: 2px solid #35C8F4;
     outline-offset: 2px;
   }
+}
+
+.font-display {
+  font-family: 'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
 .font-mono {
@@ -26,10 +39,27 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* CodeMirror 6 deep navy-charcoal integration */
+/* Subtle utility surfaces & restrained glows */
+.panel-surface {
+  background: linear-gradient(180deg, rgba(23, 34, 53, 0.35) 0%, rgba(17, 26, 42, 0.96) 100%);
+  background-color: #111A2A;
+  border: 1px solid #243249;
+  box-shadow: 0 10px 30px -15px rgba(3, 7, 18, 0.75);
+}
+
+.glow-cyan-subtle {
+  box-shadow: 0 0 28px -10px rgba(53, 200, 244, 0.25);
+}
+
+.glow-purple-subtle {
+  box-shadow: 0 0 28px -10px rgba(152, 117, 245, 0.25);
+}
+
+/* CodeMirror 6 Deep Navy Developer IDE Theme (#0C1220 / #111A2A) */
 .cm-editor {
   height: 100%;
-  background-color: #090d14 !important;
+  background-color: #0C1220 !important;
+  color: #F1F5FA !important;
   font-family: 'JetBrains Mono', monospace !important;
 }
 
@@ -38,29 +68,51 @@
 }
 
 .cm-gutters {
-  background-color: #090d14 !important;
-  border-right: 1px solid #1e293b !important;
-  color: #475569 !important;
+  background-color: #0C1220 !important;
+  border-right: 1px solid #243249 !important;
+  color: #64748B !important;
   user-select: none;
 }
 
 .cm-activeLineGutter {
-  background-color: rgba(59, 130, 246, 0.12) !important;
-  color: #93c5fd !important;
+  background-color: #172235 !important;
+  color: #35C8F4 !important;
 }
 
 .cm-activeLine {
-  background-color: rgba(30, 41, 59, 0.45) !important;
+  background-color: rgba(23, 34, 53, 0.7) !important;
+}
+
+.cm-cursor {
+  border-left-color: #35C8F4 !important;
+}
+
+.cm-selectionBackground,
+.cm-editor ::selection {
+  background-color: rgba(53, 200, 244, 0.22) !important;
 }
 
 .cm-line-error {
-  background-color: rgba(239, 68, 68, 0.14) !important;
-  box-shadow: inset 2px 0 0 #ef4444;
+  background-color: rgba(240, 100, 100, 0.16) !important;
+  box-shadow: inset 3px 0 0 #F06464;
 }
 
 .cm-line-selected {
-  background-color: rgba(59, 130, 246, 0.14) !important;
-  box-shadow: inset 2px 0 0 #3b82f6;
+  background-color: rgba(53, 200, 244, 0.14) !important;
+  box-shadow: inset 3px 0 0 #35C8F4;
+}
+
+/* Custom dark scrollbar inside IDE panels */
+.ide-scroll::-webkit-scrollbar-track {
+  background: #0C1220;
+}
+
+.ide-scroll::-webkit-scrollbar-thumb {
+  background: #243249;
+}
+
+.ide-scroll::-webkit-scrollbar-thumb:hover {
+  background: #35496B;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,5 +1,5 @@
 import React, { useMemo } from "react";
-import { FileBarChart2, Download, ShieldCheck, Cpu } from "lucide-react";
+import { FileWarning, Download, ShieldCheck, Cpu } from "lucide-react";
 import { ScanRecord } from "../../types";
 import { EmptyState } from "../ui/EmptyState";
 
@@ -40,13 +40,15 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
       totalResolved,
       bySeverity,
       bySource,
-      languages: Object.entries(byLanguage).sort((a, b) => b[1].scans - a[1].scans),
+      languages: Object.entries(byLanguage).sort(
+        (a, b) => b[1].scans - a[1].scans
+      ),
     };
   }, [scanHistory]);
 
   const handleDownloadMarkdown = () => {
     const lines = [
-      "# Code-Checker Analysis Report",
+      "# Code-Checker Error & Quality Report",
       `Generated: ${new Date().toISOString()}`,
       "",
       "## Summary",
@@ -85,10 +87,10 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
   if (scanHistory.length === 0) {
     return (
       <EmptyState
-        icon={FileBarChart2}
-        title="No Report Data Available"
+        icon={FileWarning}
+        title="No Error Reports Available"
         description="Run at least one code analysis scan to generate severity distributions, language breakdowns, and downloadable Markdown reports."
-        actionLabel="Run First Analysis"
+        actionLabel="Analyze New Code"
         onAction={onStartNewAnalysis}
       />
     );
@@ -96,42 +98,93 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
 
   return (
     <div className="space-y-6">
-      {/* Report Header */}
-      <div className="bg-[#111827] border border-slate-800/90 rounded-xl p-5 flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h2 className="text-base font-semibold text-slate-100">
-            Workspace Quality & Findings Report
-          </h2>
-          <p className="text-xs text-slate-400 mt-0.5">
-            Aggregated strictly from {summary.totalScans} recorded scan
-            {summary.totalScans === 1 ? "" : "s"}
-          </p>
+          <div className="font-mono text-[10px] uppercase tracking-[0.12em] text-[#35C8F4]">
+            Quality Telemetry
+          </div>
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#F1F5FA] tracking-tight mt-0.5">
+            Error Reports
+          </h1>
         </div>
 
         <button
           type="button"
           onClick={handleDownloadMarkdown}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white transition-colors cursor-pointer whitespace-nowrap"
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold bg-[#35C8F4] hover:bg-[#5AD3F7] text-[#090E18] transition-colors cursor-pointer whitespace-nowrap"
         >
           <Download className="w-3.5 h-3.5" />
           <span>Export Markdown Report</span>
         </button>
       </div>
 
+      {/* Overview Strip */}
+      <div className="panel-surface rounded-xl p-5 grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <div>
+          <div className="font-mono text-[10px] uppercase tracking-wider text-[#94A3B8]">
+            Recorded Scans
+          </div>
+          <div className="font-display text-2xl font-bold text-[#F1F5FA] tabular-nums mt-1">
+            {summary.totalScans}
+          </div>
+        </div>
+        <div className="sm:border-l sm:border-[#243249] sm:pl-4">
+          <div className="font-mono text-[10px] uppercase tracking-wider text-[#94A3B8]">
+            Total Findings
+          </div>
+          <div className="font-display text-2xl font-bold text-[#F1F5FA] tabular-nums mt-1">
+            {summary.totalIssues}
+          </div>
+        </div>
+        <div className="sm:border-l sm:border-[#243249] sm:pl-4">
+          <div className="font-mono text-[10px] uppercase tracking-wider text-[#94A3B8]">
+            Resolved Issues
+          </div>
+          <div className="font-display text-2xl font-bold text-[#35D399] tabular-nums mt-1">
+            {summary.totalResolved}
+          </div>
+        </div>
+        <div className="sm:border-l sm:border-[#243249] sm:pl-4">
+          <div className="font-mono text-[10px] uppercase tracking-wider text-[#94A3B8]">
+            Languages Scanned
+          </div>
+          <div className="font-display text-2xl font-bold text-[#35C8F4] tabular-nums mt-1">
+            {summary.languages.length}
+          </div>
+        </div>
+      </div>
+
       {/* Breakdown Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Severity Breakdown */}
-        <div className="bg-[#111827] border border-slate-800/90 rounded-xl p-5 space-y-4">
-          <h3 className="text-sm font-semibold text-slate-100">
-            Findings by Severity
-          </h3>
-          <div className="space-y-3">
+        <div className="panel-surface rounded-xl p-5 space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="font-display text-base font-semibold text-[#F1F5FA]">
+              Findings by Severity
+            </h2>
+            <span className="font-mono text-[10px] uppercase tracking-wider text-[#94A3B8] tabular-nums">
+              {summary.totalIssues} Total
+            </span>
+          </div>
+
+          <div className="space-y-3.5">
             {(
               [
-                { key: "critical", label: "Critical", barClass: "bg-red-500" },
-                { key: "high", label: "High", barClass: "bg-orange-500" },
-                { key: "warning", label: "Warning", barClass: "bg-amber-500" },
-                { key: "info", label: "Informational", barClass: "bg-sky-500" },
+                {
+                  key: "critical",
+                  label: "Critical",
+                  barClass: "bg-[#F06464]",
+                },
+                { key: "high", label: "High", barClass: "bg-[#FB923C]" },
+                {
+                  key: "warning",
+                  label: "Warning",
+                  barClass: "bg-[#F5A742]",
+                },
+                {
+                  key: "info",
+                  label: "Informational",
+                  barClass: "bg-[#35C8F4]",
+                },
               ] as const
             ).map((item) => {
               const count = summary.bySeverity[item.key];
@@ -142,14 +195,14 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
               return (
                 <div key={item.key} className="space-y-1.5">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="text-slate-300 font-medium">
+                    <span className="text-[#F1F5FA] font-medium">
                       {item.label}
                     </span>
-                    <span className="font-mono tabular-nums text-slate-400">
+                    <span className="font-mono tabular-nums text-[#94A3B8]">
                       {count} ({pct}%)
                     </span>
                   </div>
-                  <div className="h-2 rounded-full bg-[#0B0F17] overflow-hidden border border-slate-800/70">
+                  <div className="h-2 rounded-full bg-[#0C1220] overflow-hidden border border-[#243249]">
                     <div
                       className={`h-full ${item.barClass} transition-all`}
                       style={{ width: `${pct}%` }}
@@ -161,48 +214,47 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
           </div>
         </div>
 
-        {/* Source Attribution & Languages */}
-        <div className="bg-[#111827] border border-slate-800/90 rounded-xl p-5 space-y-5">
+        <div className="panel-surface rounded-xl p-5 space-y-5">
           <div>
-            <h3 className="text-sm font-semibold text-slate-100 mb-3">
+            <h2 className="font-display text-base font-semibold text-[#F1F5FA] mb-3">
               Finding Source Attribution
-            </h3>
+            </h2>
             <div className="grid grid-cols-2 gap-3">
-              <div className="bg-[#0B0F17] border border-slate-800/80 rounded-lg p-3.5">
-                <div className="flex items-center gap-1.5 text-xs text-blue-400 font-medium">
+              <div className="bg-[#0C1220] border border-[#243249] rounded-lg p-3.5">
+                <div className="flex items-center gap-1.5 text-xs text-[#35D399] font-medium">
                   <ShieldCheck className="w-3.5 h-3.5" />
                   <span>Static Checks</span>
                 </div>
-                <div className="text-xl font-semibold font-mono tabular-nums text-slate-100 mt-1">
+                <div className="font-display text-2xl font-bold font-mono tabular-nums text-[#F1F5FA] mt-1.5">
                   {summary.bySource.static}
                 </div>
               </div>
-              <div className="bg-[#0B0F17] border border-slate-800/80 rounded-lg p-3.5">
-                <div className="flex items-center gap-1.5 text-xs text-violet-400 font-medium">
+              <div className="bg-[#172235] border border-[#9875F5]/30 rounded-lg p-3.5">
+                <div className="flex items-center gap-1.5 text-xs text-[#9875F5] font-medium">
                   <Cpu className="w-3.5 h-3.5" />
-                  <span>AI Findings (Gemini)</span>
+                  <span>Gemini AI Findings</span>
                 </div>
-                <div className="text-xl font-semibold font-mono tabular-nums text-slate-100 mt-1">
+                <div className="font-display text-2xl font-bold font-mono tabular-nums text-[#F1F5FA] mt-1.5">
                   {summary.bySource.ai}
                 </div>
               </div>
             </div>
           </div>
 
-          <div className="pt-3 border-t border-slate-800/80">
-            <h3 className="text-sm font-semibold text-slate-100 mb-3">
+          <div className="pt-4 border-t border-[#243249]">
+            <h2 className="font-display text-base font-semibold text-[#F1F5FA] mb-3">
               Coverage by Language
-            </h3>
+            </h2>
             <div className="space-y-2">
               {summary.languages.map(([lang, stats]) => (
                 <div
                   key={lang}
-                  className="flex items-center justify-between text-xs py-1.5 px-3 rounded-lg bg-[#0B0F17] border border-slate-800/70"
+                  className="flex items-center justify-between text-xs py-2 px-3 rounded-lg bg-[#0C1220] border border-[#243249]"
                 >
-                  <span className="font-mono uppercase text-slate-200">
+                  <span className="font-mono uppercase font-semibold text-[#35C8F4]">
                     {lang}
                   </span>
-                  <span className="font-mono tabular-nums text-slate-400">
+                  <span className="font-mono tabular-nums text-[#94A3B8]">
                     {stats.scans} scan{stats.scans === 1 ? "" : "s"} ·{" "}
                     {stats.issues} issue{stats.issues === 1 ? "" : "s"}
                   </span>

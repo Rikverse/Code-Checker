@@ -1,41 +1,51 @@
-/* Global styles loaded via styles.css */
+/* Global dark-theme developer intelligence tokens */
 :root {
-  --bg-primary: #0b0f17;
-  --bg-surface: #111827;
-  --text-primary: #e2e8f0;
-  --accent-primary: #3b82f6;
-  --accent-secondary: #7c3aed;
-  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --bg-main: #090E18;
+  --bg-sidebar: #0C1220;
+  --bg-panel: #111A2A;
+  --bg-secondary: #172235;
+  --border-subtle: #243249;
+  --text-primary: #F1F5FA;
+  --text-secondary: #94A3B8;
+  --accent-cyan: #35C8F4;
+  --accent-purple: #9875F5;
+  --accent-emerald: #35D399;
+  --accent-warning: #F5A742;
+  --accent-error: #F06464;
+  --font-display: 'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
-html, body {
-  background-color: var(--bg-primary);
+html,
+body {
+  background-color: var(--bg-main);
   color: var(--text-primary);
   font-family: var(--font-sans);
   margin: 0;
   padding: 0;
-  line-height: 1.5;
+  line-height: 1.55;
   text-align: left;
+  color-scheme: dark;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Custom scrollbar styling */
+/* Dark theme scrollbar */
 ::-webkit-scrollbar {
   width: 7px;
   height: 7px;
 }
 
 ::-webkit-scrollbar-track {
-  background: var(--bg-primary);
+  background: var(--bg-main);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #1e293b;
+  background: #243249;
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #334155;
+  background: #334766;
 }

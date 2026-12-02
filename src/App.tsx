@@ -12,6 +12,7 @@ import {
   ExplanationResponse,
   LanguageType,
   NavSection,
+  ProjectItem,
   ScanRecord,
   ToastMessage,
   UserSettings,
@@ -25,8 +26,10 @@ import {
   runStaticAnalysis,
 } from "./utils/staticAnalyzer";
 import {
+  loadProjects,
   loadScanHistory,
   loadUserSettings,
+  saveProjects,
   saveScanHistory,
   saveUserSettings,
 } from "./utils/storage";
@@ -39,8 +42,10 @@ import { ResultsTable } from "./components/results/ResultsTable";
 import { ExplainerView } from "./components/ExplainerView";
 import { TerminalTranslatorView } from "./components/TerminalTranslatorView";
 import { DashboardView } from "./components/views/DashboardView";
+import { ProjectsView } from "./components/views/ProjectsView";
 import { ScanHistoryView } from "./components/views/ScanHistoryView";
 import { ReportsView } from "./components/views/ReportsView";
+import { AISuggestionsView } from "./components/views/AISuggestionsView";
 import { SettingsView } from "./components/views/SettingsView";
 import { ToastContainer } from "./components/ui/ToastContainer";
 
@@ -49,6 +54,7 @@ export default function App() {
   const [scanHistory, setScanHistory] = useState<ScanRecord[]>(() =>
     loadScanHistory()
   );
+  const [projects, setProjects] = useState<ProjectItem[]>(() => loadProjects());
 
   // Navigation & Layout
   const [activeSection, setActiveSection] = useState<NavSection>("dashboard");
@@ -100,6 +106,10 @@ export default function App() {
     saveUserSettings(settings);
   }, [settings]);
 
+  useEffect(() => {
+    saveProjects(projects);
+  }, [projects]);
+
   const addToast = useCallback(
     (toast: Omit<ToastMessage, "id">) => {
       const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
@@ -131,6 +141,7 @@ export default function App() {
     setApiError(null);
     setSelectedLine(null);
 
+    const startTime = performance.now();
     const scanId = `scan-${Date.now()}`;
     const currentFile =
       analysisMode === "terminal"
@@ -181,6 +192,7 @@ export default function App() {
           issues: combinedIssues,
           summary: data.summary || "Completed code scan",
           resolvedCount: 0,
+          durationMs: Math.max(100, Math.round(performance.now() - startTime)),
           debugResult: data,
         };
         setScanHistory((prev) => [newRecord, ...prev]);
@@ -220,6 +232,7 @@ export default function App() {
           issues: [],
           summary: data.summary || "Generated line-by-line explanation",
           resolvedCount: 0,
+          durationMs: Math.max(100, Math.round(performance.now() - startTime)),
           explanationResult: data,
         };
         setScanHistory((prev) => [newRecord, ...prev]);
@@ -257,6 +270,7 @@ export default function App() {
           issues: termIssues,
           summary: data.errorName || "Terminal stack trace translated",
           resolvedCount: 0,
+          durationMs: Math.max(100, Math.round(performance.now() - startTime)),
           terminalResult: data,
         };
         setScanHistory((prev) => [newRecord, ...prev]);
@@ -445,8 +459,67 @@ export default function App() {
     });
   };
 
+  const handleSaveCurrentProject = () => {
+    const targetName = fileName || getLanguageMeta(language).defaultFileName;
+    const now = new Date().toISOString();
+    setProjects((prev) => {
+      const existing = prev.find(
+        (p) => p.fileName === targetName && p.language === language
+      );
+      if (existing) {
+        return prev.map((p) =>
+          p.id === existing.id ? { ...p, code, updatedAt: now } : p
+        );
+      }
+      const created: ProjectItem = {
+        id: `proj-${Date.now()}`,
+        name: targetName.replace(/\.[^.]+$/, "") || "Workspace File",
+        fileName: targetName,
+        language,
+        description: `${language.toUpperCase()} source file saved from Code Analyzer`,
+        code,
+        updatedAt: now,
+      };
+      return [created, ...prev];
+    });
+    addToast({
+      type: "success",
+      title: "Saved to My Projects",
+      description: `${targetName} is saved in your workspace.`,
+    });
+  };
+
+  const handleOpenProject = (project: ProjectItem) => {
+    setLanguage(project.language);
+    setFileName(project.fileName);
+    setCode(project.code);
+    setResetSnapshot(project.code);
+    setAnalysisMode("debugger");
+    setErrorLine(null);
+    setSelectedLine(null);
+    setApiError(null);
+    setActiveSection("analysis");
+  };
+
+  const handleCreateProject = (
+    draft: Omit<ProjectItem, "id" | "updatedAt">
+  ) => {
+    const created: ProjectItem = {
+      ...draft,
+      id: `proj-${Date.now()}`,
+      updatedAt: new Date().toISOString(),
+    };
+    setProjects((prev) => [created, ...prev]);
+    handleOpenProject(created);
+    addToast({
+      type: "success",
+      title: "Project Created",
+      description: `${created.name} opened in Code Analyzer.`,
+    });
+  };
+
   return (
-    <div className="min-h-screen bg-[#0B0F17] text-slate-200 flex font-sans selection:bg-blue-500/30 selection:text-white antialiased">
+    <div className="min-h-screen bg-[#090E18] text-[#F1F5FA] flex font-sans selection:bg-[#35C8F4]/25 selection:text-[#F1F5FA] antialiased">
       {/* Collapsible Left Sidebar */}
       <Sidebar
         activeSection={activeSection}
@@ -456,6 +529,7 @@ export default function App() {
         mobileOpen={mobileMenuOpen}
         onCloseMobile={() => setMobileMenuOpen(false)}
         scanCount={scanHistory.length}
+        projectCount={projects.length}
         settings={settings}
       />
 
@@ -467,6 +541,8 @@ export default function App() {
           onStartNewAnalysis={handleStartNewAnalysis}
           onExportZip={handleExportZip}
           isExporting={isExporting}
+          isAnalyzing={isLoading}
+          analysisStepIndex={loadingStepIndex}
         />
 
         <main className="flex-1 w-full max-w-[1440px] mx-auto p-4 sm:p-6 lg:p-8 space-y-6">
@@ -474,16 +550,16 @@ export default function App() {
           {apiError && (
             <div
               role="alert"
-              className="bg-red-950/50 border border-red-500/30 text-red-200 px-4 py-3 rounded-xl flex flex-wrap items-center justify-between gap-3"
+              className="bg-[#F06464]/10 border border-[#F06464]/30 text-[#F1F5FA] px-4 py-3 rounded-xl flex flex-wrap items-center justify-between gap-3"
             >
               <div className="flex items-center gap-2.5 text-xs sm:text-sm font-medium">
-                <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
+                <AlertCircle className="w-4 h-4 text-[#F06464] shrink-0" />
                 <span>{apiError}</span>
               </div>
               <button
                 type="button"
                 onClick={handleRunAction}
-                className="inline-flex items-center gap-1.5 text-xs bg-red-600 hover:bg-red-500 text-white px-3 py-1.5 rounded-lg font-semibold transition-colors cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 text-xs bg-[#F06464] hover:bg-[#DC5151] text-white px-3 py-1.5 rounded-lg font-semibold transition-colors cursor-pointer whitespace-nowrap"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 <span>Retry</span>
@@ -502,11 +578,12 @@ export default function App() {
               {activeSection === "dashboard" && (
                 <DashboardView
                   scanHistory={scanHistory}
+                  projects={projects}
                   onStartNewAnalysis={handleStartNewAnalysis}
                   onSelectSample={handleSelectSample}
                   onOpenScan={handleOpenScan}
+                  onOpenProject={handleOpenProject}
                   onNavigate={setActiveSection}
-                  userName={settings.userName}
                 />
               )}
 
@@ -524,8 +601,8 @@ export default function App() {
                   />
 
                   <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
-                    {/* Left Column: CodeMirror Editor */}
-                    <div className="xl:col-span-6 h-[540px] lg:h-[640px]">
+                    {/* Left Column: Dark IDE Workspace + CodeMirror Editor */}
+                    <div className="xl:col-span-6 h-[560px] lg:h-[650px]">
                       <CodeEditor
                         code={code}
                         setCode={setCode}
@@ -548,6 +625,9 @@ export default function App() {
                         terminalErrorText={terminalErrorText}
                         setTerminalErrorText={setTerminalErrorText}
                         settings={settings}
+                        projects={projects}
+                        onOpenProject={handleOpenProject}
+                        onSelectSample={handleSelectSample}
                         onFileLoaded={(loadedName, detected) => {
                           addToast({
                             type: "success",
@@ -555,6 +635,14 @@ export default function App() {
                             description: detected
                               ? `Loaded ${loadedName} (${detected}).`
                               : `Loaded ${loadedName}.`,
+                          });
+                        }}
+                        onSaveProject={handleSaveCurrentProject}
+                        onFormatApplied={() => {
+                          addToast({
+                            type: "info",
+                            title: "Code Formatted",
+                            description: `Normalized indentation (${settings.tabSize} spaces).`,
                           });
                         }}
                       />
@@ -598,6 +686,23 @@ export default function App() {
                 </div>
               )}
 
+              {activeSection === "projects" && (
+                <ProjectsView
+                  projects={projects}
+                  onOpenProject={handleOpenProject}
+                  onCreateProject={handleCreateProject}
+                  onDeleteProject={(id) => {
+                    setProjects((prev) => prev.filter((p) => p.id !== id));
+                    addToast({
+                      type: "info",
+                      title: "Project Deleted",
+                      description: "Removed project from My Projects.",
+                    });
+                  }}
+                  onStartNewAnalysis={handleStartNewAnalysis}
+                />
+              )}
+
               {activeSection === "history" && (
                 <ScanHistoryView
                   scanHistory={scanHistory}
@@ -626,6 +731,14 @@ export default function App() {
               {activeSection === "reports" && (
                 <ReportsView
                   scanHistory={scanHistory}
+                  onStartNewAnalysis={handleStartNewAnalysis}
+                />
+              )}
+
+              {activeSection === "ai-suggestions" && (
+                <AISuggestionsView
+                  scanHistory={scanHistory}
+                  onOpenScan={handleOpenScan}
                   onStartNewAnalysis={handleStartNewAnalysis}
                 />
               )}
