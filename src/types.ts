@@ -71,3 +71,68 @@ export interface CodeSample {
 export type ExplanationLevel = "beginner" | "intermediate" | "detailed";
 export type ExplainerDisplayMode = "plain" | "analogy" | "concepts";
 export type TabType = "explainer" | "debugger" | "terminal" | "samples";
+
+// Enhanced Platform Types
+export type NavSection =
+  | "dashboard"
+  | "analysis"
+  | "history"
+  | "reports"
+  | "settings";
+
+export type AnalysisMode = "debugger" | "explainer" | "terminal";
+
+export type SeverityLevel = "critical" | "high" | "warning" | "info";
+export type FindingSource = "static" | "ai";
+
+export interface AnalysisIssue {
+  id: string;
+  severity: SeverityLevel;
+  source: FindingSource;
+  category: string;
+  title: string;
+  fileName: string;
+  line: number | null;
+  codeSnippet?: string;
+  explanation: string;
+  whyItHappened?: string;
+  recommendation?: string;
+  suggestedFix?: string;
+  resolved?: boolean;
+}
+
+export interface ScanRecord {
+  id: string;
+  timestamp: string;
+  mode: AnalysisMode;
+  language: LanguageType;
+  fileName: string;
+  lineCount: number;
+  code: string;
+  terminalErrorText?: string;
+  issues: AnalysisIssue[];
+  summary: string;
+  resolvedCount: number;
+  debugResult?: DebugResponse | null;
+  explanationResult?: ExplanationResponse | null;
+  terminalResult?: ErrorTranslationResponse | null;
+}
+
+export interface UserSettings {
+  defaultLanguage: LanguageType;
+  defaultLevel: ExplanationLevel;
+  enableStaticChecks: boolean;
+  editorFontSize: number;
+  editorWordWrap: boolean;
+  tabSize: number;
+  userName: string;
+  userRole: string;
+  userEmail: string;
+}
+
+export interface ToastMessage {
+  id: string;
+  type: "success" | "error" | "info" | "warning";
+  title: string;
+  description?: string;
+}
