@@ -28,9 +28,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="max-w-3xl space-y-6">
+    <form onSubmit={handleSubmit} className="max-w-3xl space-y-6 animate-fade-up">
       <div>
-        <div className="font-mono text-[10px] uppercase tracking-[0.12em] text-[#35C8F4]">
+        <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#35C8F4]">
           Workspace Configuration
         </div>
         <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#F1F5FA] tracking-tight mt-0.5">
@@ -39,7 +39,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       </div>
 
       {/* Developer Profile */}
-      <div className="panel-surface rounded-xl p-5 space-y-4">
+      <div className="panel-surface rounded-2xl p-5 sm:p-6 space-y-4">
         <div>
           <h2 className="font-display text-base font-semibold text-[#F1F5FA]">
             Developer Profile
@@ -53,7 +53,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           <div className="space-y-1.5">
             <label
               htmlFor="setting-name"
-              className="block text-xs font-medium text-[#F1F5FA]"
+              className="block text-xs font-medium text-[#E2E8F0]"
             >
               Display Name
             </label>
@@ -64,14 +64,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               onChange={(e) =>
                 setDraft((p) => ({ ...p, userName: e.target.value }))
               }
-              className="w-full bg-[#0C1220] border border-[#243249] rounded-lg px-3 py-2 text-xs sm:text-sm text-[#F1F5FA] focus:outline-none focus:border-[#35C8F4]"
+              className="w-full bg-[#090F1D] border border-[var(--border-hairline)] rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-[#F1F5FA] focus:outline-none focus:border-[#35C8F4] transition-colors"
             />
           </div>
 
           <div className="space-y-1.5">
             <label
               htmlFor="setting-email"
-              className="block text-xs font-medium text-[#F1F5FA]"
+              className="block text-xs font-medium text-[#E2E8F0]"
             >
               Email
             </label>
@@ -82,14 +82,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               onChange={(e) =>
                 setDraft((p) => ({ ...p, userEmail: e.target.value }))
               }
-              className="w-full bg-[#0C1220] border border-[#243249] rounded-lg px-3 py-2 text-xs sm:text-sm text-[#F1F5FA] focus:outline-none focus:border-[#35C8F4]"
+              className="w-full bg-[#090F1D] border border-[var(--border-hairline)] rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-[#F1F5FA] focus:outline-none focus:border-[#35C8F4] transition-colors"
             />
           </div>
         </div>
       </div>
 
       {/* Analysis & Editor Preferences */}
-      <div className="panel-surface rounded-xl p-5 space-y-4">
+      <div className="panel-surface rounded-2xl p-5 sm:p-6 space-y-5">
         <div>
           <h2 className="font-display text-base font-semibold text-[#F1F5FA]">
             Editor & Analysis Preferences
@@ -103,7 +103,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           <div className="space-y-1.5">
             <label
               htmlFor="setting-lang"
-              className="block text-xs font-medium text-[#F1F5FA]"
+              className="block text-xs font-medium text-[#E2E8F0]"
             >
               Default Language
             </label>
@@ -116,10 +116,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   defaultLanguage: e.target.value as LanguageType,
                 }))
               }
-              className="w-full bg-[#0C1220] border border-[#243249] rounded-lg px-3 py-2 text-xs sm:text-sm text-[#F1F5FA] focus:outline-none focus:border-[#35C8F4]"
+              className="cockpit-select w-full bg-[#090F1D] border border-[var(--border-hairline)] rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-[#F1F5FA] focus:outline-none focus:border-[#35C8F4] cursor-pointer transition-colors"
             >
               {SUPPORTED_LANGUAGES.map((l) => (
-                <option key={l.value} value={l.value}>
+                <option key={l.value} value={l.value} className="bg-[#0F1728]">
                   {l.label}
                 </option>
               ))}
@@ -129,7 +129,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           <div className="space-y-1.5">
             <label
               htmlFor="setting-depth"
-              className="block text-xs font-medium text-[#F1F5FA]"
+              className="block text-xs font-medium text-[#E2E8F0]"
             >
               Default Explanation Depth
             </label>
@@ -142,45 +142,55 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   defaultLevel: e.target.value as ExplanationLevel,
                 }))
               }
-              className="w-full bg-[#0C1220] border border-[#243249] rounded-lg px-3 py-2 text-xs sm:text-sm text-[#F1F5FA] focus:outline-none focus:border-[#35C8F4]"
+              className="cockpit-select w-full bg-[#090F1D] border border-[var(--border-hairline)] rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-[#F1F5FA] focus:outline-none focus:border-[#35C8F4] cursor-pointer transition-colors"
             >
-              <option value="beginner">Beginner (ELI5)</option>
-              <option value="intermediate">Intermediate</option>
-              <option value="detailed">Detailed</option>
+              <option value="beginner" className="bg-[#0F1728]">
+                Beginner (ELI5)
+              </option>
+              <option value="intermediate" className="bg-[#0F1728]">
+                Intermediate
+              </option>
+              <option value="detailed" className="bg-[#0F1728]">
+                Detailed
+              </option>
             </select>
           </div>
 
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <label
               htmlFor="setting-font-size"
-              className="block text-xs font-medium text-[#F1F5FA]"
+              className="block text-xs font-medium text-[#E2E8F0]"
             >
               Editor Font Size{" "}
               <span className="font-mono tabular-nums text-[#35C8F4]">
                 ({draft.editorFontSize}px)
               </span>
             </label>
-            <input
-              id="setting-font-size"
-              type="range"
-              min={12}
-              max={16}
-              step={1}
-              value={draft.editorFontSize}
-              onChange={(e) =>
-                setDraft((p) => ({
-                  ...p,
-                  editorFontSize: Number(e.target.value),
-                }))
-              }
-              className="w-full accent-[#35C8F4] cursor-pointer"
-            />
+            <div className="bg-[#090F1D] border border-[var(--border-hairline)] rounded-xl px-3.5 py-2.5 flex items-center gap-3">
+              <span className="font-mono text-[11px] text-[#94A3B8]">12</span>
+              <input
+                id="setting-font-size"
+                type="range"
+                min={12}
+                max={16}
+                step={1}
+                value={draft.editorFontSize}
+                onChange={(e) =>
+                  setDraft((p) => ({
+                    ...p,
+                    editorFontSize: Number(e.target.value),
+                  }))
+                }
+                className="w-full cursor-pointer"
+              />
+              <span className="font-mono text-[11px] text-[#94A3B8]">16</span>
+            </div>
           </div>
 
           <div className="space-y-1.5">
             <label
               htmlFor="setting-tab-size"
-              className="block text-xs font-medium text-[#F1F5FA]"
+              className="block text-xs font-medium text-[#E2E8F0]"
             >
               Tab Indentation
             </label>
@@ -190,21 +200,25 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               onChange={(e) =>
                 setDraft((p) => ({ ...p, tabSize: Number(e.target.value) }))
               }
-              className="w-full bg-[#0C1220] border border-[#243249] rounded-lg px-3 py-2 text-xs sm:text-sm text-[#F1F5FA] focus:outline-none focus:border-[#35C8F4]"
+              className="cockpit-select w-full bg-[#090F1D] border border-[var(--border-hairline)] rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-[#F1F5FA] focus:outline-none focus:border-[#35C8F4] cursor-pointer transition-colors"
             >
-              <option value={2}>2 spaces</option>
-              <option value={4}>4 spaces</option>
+              <option value={2} className="bg-[#0F1728]">
+                2 spaces
+              </option>
+              <option value={4} className="bg-[#0F1728]">
+                4 spaces
+              </option>
             </select>
           </div>
         </div>
 
-        <div className="pt-3 space-y-3 border-t border-[#243249]">
-          <label className="flex items-center justify-between gap-3 cursor-pointer">
-            <div>
+        <div className="pt-4 space-y-3.5 border-t border-[var(--border-hairline)]">
+          <label className="flex items-center justify-between gap-4 p-3 rounded-xl bg-[#090F1D]/70 border border-[var(--border-hairline)] hover:border-[var(--border-strong)] transition-colors cursor-pointer">
+            <div className="min-w-0">
               <span className="text-xs font-semibold text-[#F1F5FA] block">
                 Enable Deterministic Static Checks
               </span>
-              <span className="text-[11px] text-[#94A3B8]">
+              <span className="text-[11px] text-[#94A3B8] leading-relaxed block mt-0.5">
                 Runs client-side syntax balance, security, and code quality checks alongside Gemini analysis
               </span>
             </div>
@@ -217,16 +231,16 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   enableStaticChecks: e.target.checked,
                 }))
               }
-              className="w-4 h-4 accent-[#35C8F4] rounded cursor-pointer"
+              className="cockpit-toggle"
             />
           </label>
 
-          <label className="flex items-center justify-between gap-3 cursor-pointer">
-            <div>
+          <label className="flex items-center justify-between gap-4 p-3 rounded-xl bg-[#090F1D]/70 border border-[var(--border-hairline)] hover:border-[var(--border-strong)] transition-colors cursor-pointer">
+            <div className="min-w-0">
               <span className="text-xs font-semibold text-[#F1F5FA] block">
                 Editor Line Wrapping
               </span>
-              <span className="text-[11px] text-[#94A3B8]">
+              <span className="text-[11px] text-[#94A3B8] leading-relaxed block mt-0.5">
                 Wrap long code lines inside the CodeMirror IDE viewport
               </span>
             </div>
@@ -236,16 +250,16 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               onChange={(e) =>
                 setDraft((p) => ({ ...p, editorWordWrap: e.target.checked }))
               }
-              className="w-4 h-4 accent-[#35C8F4] rounded cursor-pointer"
+              className="cockpit-toggle"
             />
           </label>
         </div>
 
-        <div className="pt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#243249]">
+        <div className="pt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-hairline)]">
           <button
             type="button"
             onClick={() => setConfirmResetOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium bg-[#172235] hover:bg-[#1F2D45] text-[#F1F5FA] border border-[#243249] transition-colors cursor-pointer"
+            className="btn-ghost inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-medium cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             <span>Reset Defaults</span>
@@ -253,7 +267,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
           <button
             type="submit"
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold bg-[#35C8F4] hover:bg-[#5AD3F7] text-[#090E18] transition-colors cursor-pointer"
+            className="btn-brand inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl text-xs cursor-pointer"
           >
             <Save className="w-3.5 h-3.5" />
             <span>Save Preferences</span>
@@ -262,7 +276,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       </div>
 
       {/* Data Management */}
-      <div className="panel-surface rounded-xl p-5 flex flex-wrap items-center justify-between gap-4">
+      <div className="panel-surface rounded-2xl p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
         <div>
           <h2 className="font-display text-base font-semibold text-[#F1F5FA]">
             Local Scan Storage
@@ -280,7 +294,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           type="button"
           disabled={scanCount === 0}
           onClick={() => setConfirmClearOpen(true)}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium bg-[#F06464]/10 hover:bg-[#F06464]/20 text-[#F06464] border border-[#F06464]/30 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+          className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-medium bg-[#F06464]/12 hover:bg-[#F06464]/20 text-[#F88888] border border-[#F06464]/35 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
         >
           <Trash2 className="w-3.5 h-3.5" />
           <span>Clear Scan History</span>

@@ -33,7 +33,7 @@ export const TopNav: React.FC<TopNavProps> = ({
   analysisStepIndex,
 }) => {
   return (
-    <header className="relative h-16 bg-[#0C1220]/95 backdrop-blur-sm border-b border-[#243249] px-4 sm:px-8 flex items-center justify-between gap-4 sticky top-0 z-30">
+    <header className="relative h-16 bg-[#070B14]/75 backdrop-blur-xl border-b border-[var(--border-hairline)] px-4 sm:px-8 flex items-center justify-between gap-3 sticky top-0 z-30">
       <GlobalProgressBar
         isActive={isAnalyzing || isExporting}
         stepIndex={isAnalyzing ? analysisStepIndex : 1}
@@ -44,41 +44,41 @@ export const TopNav: React.FC<TopNavProps> = ({
         }
       />
 
-      {/* Left: Mobile Drawer Toggle & Breadcrumb */}
-      <div className="flex items-center gap-3 min-w-0">
+      {/* Left: Mobile Drawer Toggle & Breadcrumb Pill */}
+      <div className="flex items-center gap-2.5 min-w-0">
         <button
           type="button"
           onClick={onOpenMobileMenu}
           aria-label="Open navigation menu"
-          className="lg:hidden p-2 rounded-lg text-[#94A3B8] hover:text-[#F1F5FA] hover:bg-[#172235] transition-colors cursor-pointer shrink-0"
+          className="lg:hidden p-2 rounded-xl text-[var(--text-secondary)] hover:text-[var(--text-primary)] bg-[#0F1728]/80 border border-[var(--border-hairline)] transition-colors cursor-pointer shrink-0"
         >
           <Menu className="w-4 h-4" />
         </button>
 
         <nav
           aria-label="Breadcrumb"
-          className="flex items-center gap-2 text-xs min-w-0"
+          className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#0F1728]/85 border border-[var(--border-hairline)] text-xs min-w-0 max-w-full shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]"
         >
-          <span className="font-mono uppercase tracking-[0.08em] text-[#94A3B8] whitespace-nowrap hidden sm:inline">
+          <span className="font-mono uppercase tracking-[0.08em] text-[10px] text-[var(--text-secondary)] whitespace-nowrap hidden sm:inline">
             Workspace
           </span>
-          <ChevronRight className="w-3.5 h-3.5 text-[#64748B] hidden sm:inline shrink-0" />
-          <span className="font-display text-sm font-semibold text-[#F1F5FA] truncate">
+          <ChevronRight className="w-3.5 h-3.5 text-[#35C8F4] hidden sm:inline shrink-0" />
+          <span className="font-display text-xs sm:text-sm font-semibold text-[var(--text-primary)] truncate">
             {SECTION_TITLES[activeSection]}
           </span>
         </nav>
       </div>
 
       {/* Right: Actions */}
-      <div className="flex items-center gap-2.5 shrink-0">
+      <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
         <button
           type="button"
           onClick={onExportZip}
           disabled={isExporting}
-          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-[#111A2A] hover:bg-[#172235] text-[#F1F5FA] border border-[#243249] transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
+          className="btn-ghost inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
           title="Download project source archive (.zip)"
         >
-          <Download className="w-3.5 h-3.5 text-[#94A3B8]" />
+          <Download className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
           <span className="hidden sm:inline">
             {isExporting ? "Exporting..." : "Export Zip"}
           </span>
@@ -88,10 +88,11 @@ export const TopNav: React.FC<TopNavProps> = ({
           <button
             type="button"
             onClick={onStartNewAnalysis}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-[#35C8F4] hover:bg-[#5AD3F7] text-[#090E18] transition-colors cursor-pointer whitespace-nowrap shrink-0 glow-cyan-subtle"
+            className="btn-brand inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs cursor-pointer whitespace-nowrap shrink-0"
           >
             <Plus className="w-3.5 h-3.5" />
-            <span>Analyze New Code</span>
+            <span className="hidden xs:inline sm:inline">Analyze New Code</span>
+            <span className="xs:hidden sm:hidden">Analyze</span>
           </button>
         )}
       </div>

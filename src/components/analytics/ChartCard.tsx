@@ -23,32 +23,34 @@ export const ChartCard: React.FC<ChartCardProps> = ({
   children,
 }) => {
   return (
-    <div className="panel-surface rounded-xl p-5 flex flex-col h-full">
+    <div className="panel-surface rounded-2xl p-5 sm:p-6 flex flex-col h-full">
       <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
-        <div className="min-w-0">
-          <div className="font-mono text-[10px] uppercase tracking-[0.12em] text-[#94A3B8]">
-            {kicker}
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#35C8F4]/20 to-[#9875F5]/20 border border-[#35C8F4]/30 flex items-center justify-center text-[#35C8F4] shrink-0">
+            <Icon className="w-4 h-4" />
           </div>
-          <h2 className="font-display text-base sm:text-lg font-semibold text-[#F1F5FA] mt-0.5 truncate">
-            {title}
-          </h2>
+          <div className="min-w-0">
+            <div className="font-mono text-[10px] uppercase tracking-[0.12em] font-semibold text-[#35C8F4]">
+              {kicker}
+            </div>
+            <h2 className="font-display text-base sm:text-lg font-semibold text-[var(--text-primary)] mt-0.5 truncate">
+              {title}
+            </h2>
+          </div>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
-          {action}
-          <div className="w-7 h-7 rounded-lg bg-[#172235] border border-[#243249] flex items-center justify-center text-[#94A3B8]">
-            <Icon className="w-3.5 h-3.5" />
-          </div>
-        </div>
+        {action && <div className="flex items-center gap-2 shrink-0">{action}</div>}
       </div>
 
       {isEmpty ? (
-        <div className="flex-1 min-h-[240px] flex flex-col items-center justify-center text-center px-4 py-8 rounded-lg border border-dashed border-[#243249] bg-[#0C1220]/70">
-          <Icon className="w-5 h-5 text-[#64748B] mb-2" />
-          <p className="font-display text-sm font-semibold text-[#F1F5FA]">
+        <div className="flex-1 min-h-[240px] flex flex-col items-center justify-center text-center px-4 py-8 rounded-xl border border-dashed border-[var(--border-hairline)] bg-[#070B14]/60">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#35C8F4]/15 to-[#9875F5]/15 border border-[#35C8F4]/25 flex items-center justify-center text-[#35C8F4] mb-3 animate-float">
+            <Icon className="w-4 h-4" />
+          </div>
+          <p className="font-display text-sm font-semibold text-[var(--text-primary)]">
             {emptyTitle}
           </p>
-          <p className="text-xs text-[#94A3B8] mt-1 max-w-xs leading-relaxed">
+          <p className="text-xs text-[var(--text-secondary)] mt-1 max-w-xs leading-relaxed">
             {emptyDescription}
           </p>
         </div>
@@ -82,9 +84,9 @@ export const DarkChartTooltip: React.FC<DarkChartTooltipProps> = ({
   if (!active || !payload || payload.length === 0) return null;
 
   return (
-    <div className="bg-[#0C1220] border border-[#243249] rounded-lg px-3 py-2.5 shadow-xl text-xs">
+    <div className="bg-[#090F1D]/88 backdrop-blur-xl border border-[var(--border-strong)] rounded-xl px-3.5 py-2.5 shadow-[0_18px_36px_-12px_rgba(2,6,18,0.9)] text-xs">
       {label && (
-        <div className="font-mono text-[11px] font-semibold text-[#F1F5FA] pb-1.5 mb-1.5 border-b border-[#243249]">
+        <div className="font-mono text-[11px] font-semibold text-[var(--text-primary)] pb-1.5 mb-1.5 border-b border-[var(--border-hairline)]">
           {label}
         </div>
       )}
@@ -94,14 +96,14 @@ export const DarkChartTooltip: React.FC<DarkChartTooltipProps> = ({
             key={`${entry.name}-${idx}`}
             className="flex items-center justify-between gap-4"
           >
-            <span className="flex items-center gap-1.5 text-[#94A3B8]">
+            <span className="flex items-center gap-1.5 text-[var(--text-secondary)]">
               <span
                 className="w-2 h-2 rounded-full shrink-0"
                 style={{ backgroundColor: entry.color || "#35C8F4" }}
               />
               <span>{entry.name}</span>
             </span>
-            <span className="font-mono tabular-nums font-semibold text-[#F1F5FA]">
+            <span className="font-mono tabular-nums font-semibold text-[var(--text-primary)]">
               {entry.value}
               {valueSuffix}
             </span>

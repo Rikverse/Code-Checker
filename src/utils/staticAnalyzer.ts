@@ -387,17 +387,20 @@ export function buildIssuesFromDebugResponse(
   return [
     {
       id: `ai-debug-${Date.now()}`,
-      severity: mapBugTypeToSeverity(debug.bugType),
+      severity: mapBugTypeToSeverity(typeof debug.bugType === "string" ? debug.bugType : ""),
       source: "ai",
-      category: debug.bugType ? `${debug.bugType.toUpperCase()} Bug` : "AI Defect",
+      category:
+        typeof debug.bugType === "string" && debug.bugType
+          ? `${debug.bugType.toUpperCase()} Bug`
+          : "AI Defect",
       title: debug.summary || "AI-Detected Code Issue",
       fileName,
       line: lineNum,
       codeSnippet: snippet,
-      explanation: debug.whatWentWrong,
-      whyItHappened: debug.whyItHappened,
-      recommendation: debug.fixRecommendation,
-      suggestedFix: debug.fixedCode,
+      explanation: debug.whatWentWrong || "",
+      whyItHappened: debug.whyItHappened || "",
+      recommendation: debug.fixRecommendation || "",
+      suggestedFix: debug.fixedCode || "",
     },
   ];
 }
@@ -406,8 +409,11 @@ export function buildIssuesFromTerminalResponse(
   term: ErrorTranslationResponse,
   fileName: string
 ): AnalysisIssue[] {
-  const lineMatch = term.whereItHappened?.match(/line\s+(\d+)/i);
+  const whereText =
+    typeof term.whereItHappened === "string" ? term.whereItHappened : "";
+  const lineMatch = whereText.match(/line\s+(\d+)/i);
   const extractedLine = lineMatch ? parseInt(lineMatch[1], 10) : null;
+  const steps = Array.isArray(term.howToFix) ? term.howToFix : [];
 
   return [
     {
@@ -416,11 +422,11 @@ export function buildIssuesFromTerminalResponse(
       source: "ai",
       category: "Stack Trace",
       title: term.errorName || "Runtime / Build Error",
-      fileName: term.whereItHappened || fileName,
+      fileName: whereText || fileName,
       line: extractedLine,
-      explanation: term.whatHappened,
-      whyItHappened: term.whyItHappened,
-      recommendation: term.howToFix?.join(" "),
+      explanation: term.whatHappened || "",
+      whyItHappened: term.whyItHappened || "",
+      recommendation: steps.join(" "),
       suggestedFix: term.fixedCodeExample,
     },
   ];

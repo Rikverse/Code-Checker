@@ -97,10 +97,10 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 animate-fade-up">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <div className="font-mono text-[10px] uppercase tracking-[0.12em] text-[#35C8F4]">
+          <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#35C8F4]">
             Quality Telemetry
           </div>
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#F1F5FA] tracking-tight mt-0.5">
@@ -111,7 +111,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
         <button
           type="button"
           onClick={handleDownloadMarkdown}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold bg-[#35C8F4] hover:bg-[#5AD3F7] text-[#090E18] transition-colors cursor-pointer whitespace-nowrap"
+          className="btn-brand inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs cursor-pointer whitespace-nowrap"
         >
           <Download className="w-3.5 h-3.5" />
           <span>Export Markdown Report</span>
@@ -119,36 +119,36 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
       </div>
 
       {/* Overview Strip */}
-      <div className="panel-surface rounded-xl p-5 grid grid-cols-2 sm:grid-cols-4 gap-4">
+      <div className="panel-surface rounded-2xl p-5 sm:p-6 grid grid-cols-2 sm:grid-cols-4 gap-4">
         <div>
           <div className="font-mono text-[10px] uppercase tracking-wider text-[#94A3B8]">
             Recorded Scans
           </div>
-          <div className="font-display text-2xl font-bold text-[#F1F5FA] tabular-nums mt-1">
+          <div className="font-display text-2xl sm:text-3xl font-bold text-[#F1F5FA] tabular-nums mt-1">
             {summary.totalScans}
           </div>
         </div>
-        <div className="sm:border-l sm:border-[#243249] sm:pl-4">
+        <div className="sm:border-l sm:border-[var(--border-hairline)] sm:pl-4">
           <div className="font-mono text-[10px] uppercase tracking-wider text-[#94A3B8]">
             Total Findings
           </div>
-          <div className="font-display text-2xl font-bold text-[#F1F5FA] tabular-nums mt-1">
+          <div className="font-display text-2xl sm:text-3xl font-bold text-[#F1F5FA] tabular-nums mt-1">
             {summary.totalIssues}
           </div>
         </div>
-        <div className="sm:border-l sm:border-[#243249] sm:pl-4">
+        <div className="sm:border-l sm:border-[var(--border-hairline)] sm:pl-4">
           <div className="font-mono text-[10px] uppercase tracking-wider text-[#94A3B8]">
             Resolved Issues
           </div>
-          <div className="font-display text-2xl font-bold text-[#35D399] tabular-nums mt-1">
+          <div className="font-display text-2xl sm:text-3xl font-bold text-[#35D399] tabular-nums mt-1">
             {summary.totalResolved}
           </div>
         </div>
-        <div className="sm:border-l sm:border-[#243249] sm:pl-4">
+        <div className="sm:border-l sm:border-[var(--border-hairline)] sm:pl-4">
           <div className="font-mono text-[10px] uppercase tracking-wider text-[#94A3B8]">
             Languages Scanned
           </div>
-          <div className="font-display text-2xl font-bold text-[#35C8F4] tabular-nums mt-1">
+          <div className="font-display text-2xl sm:text-3xl font-bold text-[#35C8F4] tabular-nums mt-1">
             {summary.languages.length}
           </div>
         </div>
@@ -156,7 +156,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
 
       {/* Breakdown Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="panel-surface rounded-xl p-5 space-y-4">
+        <div className="panel-surface rounded-2xl p-5 sm:p-6 space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="font-display text-base font-semibold text-[#F1F5FA]">
               Findings by Severity
@@ -198,13 +198,13 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                     <span className="text-[#F1F5FA] font-medium">
                       {item.label}
                     </span>
-                    <span className="font-mono tabular-nums text-[#94A3B8]">
+                    <span className="font-mono tabular-nums text-[#A6B7CE]">
                       {count} ({pct}%)
                     </span>
                   </div>
-                  <div className="h-2 rounded-full bg-[#0C1220] overflow-hidden border border-[#243249]">
+                  <div className="h-2.5 rounded-full bg-[#090F1D] overflow-hidden border border-[var(--border-hairline)]">
                     <div
-                      className={`h-full ${item.barClass} transition-all`}
+                      className={`h-full ${item.barClass} rounded-full transition-all duration-500`}
                       style={{ width: `${pct}%` }}
                     />
                   </div>
@@ -214,13 +214,13 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
           </div>
         </div>
 
-        <div className="panel-surface rounded-xl p-5 space-y-5">
+        <div className="panel-surface rounded-2xl p-5 sm:p-6 space-y-5">
           <div>
             <h2 className="font-display text-base font-semibold text-[#F1F5FA] mb-3">
               Finding Source Attribution
             </h2>
             <div className="grid grid-cols-2 gap-3">
-              <div className="bg-[#0C1220] border border-[#243249] rounded-lg p-3.5">
+              <div className="bg-[#090F1D] border border-[var(--border-hairline)] rounded-xl p-4">
                 <div className="flex items-center gap-1.5 text-xs text-[#35D399] font-medium">
                   <ShieldCheck className="w-3.5 h-3.5" />
                   <span>Static Checks</span>
@@ -229,8 +229,8 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                   {summary.bySource.static}
                 </div>
               </div>
-              <div className="bg-[#172235] border border-[#9875F5]/30 rounded-lg p-3.5">
-                <div className="flex items-center gap-1.5 text-xs text-[#9875F5] font-medium">
+              <div className="bg-[#9875F5]/10 border border-[#9875F5]/30 rounded-xl p-4">
+                <div className="flex items-center gap-1.5 text-xs text-[#B69DF8] font-medium">
                   <Cpu className="w-3.5 h-3.5" />
                   <span>Gemini AI Findings</span>
                 </div>
@@ -241,7 +241,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
             </div>
           </div>
 
-          <div className="pt-4 border-t border-[#243249]">
+          <div className="pt-4 border-t border-[var(--border-hairline)]">
             <h2 className="font-display text-base font-semibold text-[#F1F5FA] mb-3">
               Coverage by Language
             </h2>
@@ -249,12 +249,12 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
               {summary.languages.map(([lang, stats]) => (
                 <div
                   key={lang}
-                  className="flex items-center justify-between text-xs py-2 px-3 rounded-lg bg-[#0C1220] border border-[#243249]"
+                  className="flex items-center justify-between text-xs py-2.5 px-3.5 rounded-xl bg-[#090F1D] border border-[var(--border-hairline)]"
                 >
                   <span className="font-mono uppercase font-semibold text-[#35C8F4]">
                     {lang}
                   </span>
-                  <span className="font-mono tabular-nums text-[#94A3B8]">
+                  <span className="font-mono tabular-nums text-[#A6B7CE]">
                     {stats.scans} scan{stats.scans === 1 ? "" : "s"} ·{" "}
                     {stats.issues} issue{stats.issues === 1 ? "" : "s"}
                   </span>

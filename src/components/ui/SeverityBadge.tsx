@@ -57,7 +57,7 @@ export const SeverityBadge: React.FC<SeverityBadgeProps> = ({
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded border font-mono uppercase tracking-[0.05em] font-medium whitespace-nowrap shrink-0 ${
+      className={`inline-flex items-center gap-1.5 rounded-lg border font-mono uppercase tracking-[0.05em] font-medium whitespace-nowrap shrink-0 ${
         compact ? "px-2 py-0.5 text-[10px]" : "px-2.5 py-1 text-[11px]"
       } ${item.classes}`}
     >

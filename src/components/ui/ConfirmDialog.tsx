@@ -47,7 +47,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
             exit={{ opacity: 0 }}
             transition={{ duration: 0.15 }}
             onClick={onCancel}
-            className="fixed inset-0 bg-[#05080F]/75"
+            className="fixed inset-0 bg-[#04070E]/80 backdrop-blur-sm"
           />
 
           <motion.div
@@ -55,15 +55,15 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.97, y: 8 }}
             transition={{ duration: 0.18 }}
-            className="relative z-10 w-full max-w-md bg-[#111A2A] border border-[#243249] rounded-xl p-6 shadow-2xl"
+            className="relative z-10 w-full max-w-md panel-surface rounded-2xl p-6 shadow-2xl"
           >
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3">
                 <div
-                  className={`w-9 h-9 rounded-lg border flex items-center justify-center shrink-0 ${
+                  className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 ${
                     destructive
-                      ? "bg-[#F06464]/10 border-[#F06464]/30 text-[#F06464]"
-                      : "bg-[#35C8F4]/10 border-[#35C8F4]/30 text-[#35C8F4]"
+                      ? "bg-[#F06464]/12 border-[#F06464]/35 text-[#F06464]"
+                      : "bg-[#35C8F4]/12 border-[#35C8F4]/35 text-[#35C8F4]"
                   }`}
                 >
                   <AlertTriangle className="w-4 h-4" />
@@ -79,29 +79,29 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
               <button
                 onClick={onCancel}
                 aria-label="Close dialog"
-                className="text-[#94A3B8] hover:text-[#F1F5FA] transition-colors cursor-pointer"
+                className="text-[#94A3B8] hover:text-[#F1F5FA] transition-colors cursor-pointer p-1 rounded-lg"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <p className="text-xs sm:text-sm text-[#94A3B8] mt-3 leading-relaxed">
+            <p className="text-xs sm:text-sm text-[#A6B7CE] mt-3 leading-relaxed">
               {description}
             </p>
 
             <div className="flex items-center justify-end gap-2.5 mt-6">
               <button
                 onClick={onCancel}
-                className="px-4 py-2 rounded-lg text-xs font-medium bg-[#172235] hover:bg-[#1F2D45] text-[#F1F5FA] border border-[#243249] transition-colors cursor-pointer"
+                className="btn-ghost px-4 py-2 rounded-xl text-xs font-medium cursor-pointer"
               >
                 {cancelLabel}
               </button>
               <button
                 onClick={onConfirm}
-                className={`px-4 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                   destructive
-                    ? "bg-[#F06464] hover:bg-[#DC5151] text-white"
-                    : "bg-[#35C8F4] hover:bg-[#5AD3F7] text-[#090E18]"
+                    ? "bg-[#F06464] hover:bg-[#DC5151] text-white shadow-[0_8px_20px_-6px_rgba(240,100,100,0.55)]"
+                    : "btn-brand"
                 }`}
               >
                 {confirmLabel}

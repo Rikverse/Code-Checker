@@ -32,17 +32,17 @@ export const QualityTrendLineChart: React.FC<QualityTrendLineChartProps> = ({
         <ResponsiveContainer width="100%" height="100%">
           <LineChart
             data={data}
-            margin={{ top: 8, right: 8, left: -18, bottom: 0 }}
+            margin={{ top: 8, right: 18, left: -18, bottom: 0 }}
           >
             <CartesianGrid
-              stroke="#243249"
+              stroke="rgba(148, 163, 184, 0.12)"
               strokeDasharray="3 3"
               vertical={false}
             />
             <XAxis
               dataKey="label"
               tick={{ fill: "#94A3B8", fontSize: 11, fontFamily: "JetBrains Mono" }}
-              axisLine={{ stroke: "#243249" }}
+              axisLine={{ stroke: "rgba(148, 163, 184, 0.18)" }}
               tickLine={false}
             />
             <YAxis
@@ -58,9 +58,9 @@ export const QualityTrendLineChart: React.FC<QualityTrendLineChartProps> = ({
               name="Quality Score"
               stroke="#35D399"
               strokeWidth={2.5}
-              dot={{ r: 3.5, fill: "#35D399", stroke: "#090E18", strokeWidth: 1.5 }}
-              activeDot={{ r: 5, fill: "#35D399", stroke: "#090E18", strokeWidth: 2 }}
-              animationDuration={550}
+              dot={{ r: 3.5, fill: "#35D399", stroke: "#070B14", strokeWidth: 1.5 }}
+              activeDot={{ r: 5, fill: "#35D399", stroke: "#070B14", strokeWidth: 2 }}
+              isAnimationActive={false}
             />
             <Line
               type="monotone"
@@ -70,13 +70,13 @@ export const QualityTrendLineChart: React.FC<QualityTrendLineChartProps> = ({
               strokeWidth={1.8}
               strokeDasharray="5 4"
               dot={false}
-              animationDuration={650}
+              isAnimationActive={false}
             />
           </LineChart>
         </ResponsiveContainer>
       </div>
 
-      <div className="mt-3 pt-3 border-t border-[#243249] flex items-center justify-between text-[11px] text-[#94A3B8]">
+      <div className="mt-3 pt-3 border-t border-[var(--border-hairline)] flex items-center justify-between text-[11px] text-[#A6B7CE]">
         <div className="flex items-center gap-4">
           <span className="inline-flex items-center gap-1.5">
             <span className="w-2.5 h-2.5 rounded-full bg-[#35D399]" />
@@ -87,7 +87,7 @@ export const QualityTrendLineChart: React.FC<QualityTrendLineChartProps> = ({
             Historical Average
           </span>
         </div>
-        <span className="font-mono tabular-nums">Scale 0–100</span>
+        <span className="font-mono tabular-nums text-[#94A3B8]">Scale 0–100</span>
       </div>
     </ChartCard>
   );

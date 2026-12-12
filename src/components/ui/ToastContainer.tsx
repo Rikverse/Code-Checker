@@ -47,7 +47,7 @@ export const ToastContainer: React.FC<ToastContainerProps> = ({
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 8, scale: 0.98 }}
               transition={{ duration: 0.18 }}
-              className="pointer-events-auto bg-[#172235] border border-[#243249] rounded-xl p-3.5 shadow-xl flex items-start gap-3"
+              className="pointer-events-auto bg-[#0F1728]/92 backdrop-blur-xl border border-[var(--border-strong)] rounded-2xl p-4 shadow-[0_18px_40px_-14px_rgba(2,6,18,0.92)] flex items-start gap-3"
             >
               <Icon
                 className={`w-4 h-4 shrink-0 mt-0.5 ${ICON_COLORS[toast.type]}`}
@@ -57,7 +57,7 @@ export const ToastContainer: React.FC<ToastContainerProps> = ({
                   {toast.title}
                 </p>
                 {toast.description && (
-                  <p className="text-xs text-[#94A3B8] mt-0.5 leading-relaxed">
+                  <p className="text-xs text-[#A6B7CE] mt-0.5 leading-relaxed">
                     {toast.description}
                   </p>
                 )}
@@ -65,7 +65,7 @@ export const ToastContainer: React.FC<ToastContainerProps> = ({
               <button
                 onClick={() => onDismiss(toast.id)}
                 aria-label="Dismiss notification"
-                className="text-[#94A3B8] hover:text-[#F1F5FA] transition-colors cursor-pointer shrink-0"
+                className="text-[#94A3B8] hover:text-[#F1F5FA] transition-colors cursor-pointer shrink-0 p-0.5 rounded-md"
               >
                 <X className="w-3.5 h-3.5" />
               </button>

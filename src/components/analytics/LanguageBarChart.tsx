@@ -31,17 +31,21 @@ export const LanguageBarChart: React.FC<LanguageBarChartProps> = ({ data }) => {
         <ResponsiveContainer width="100%" height="100%">
           <BarChart
             data={data}
-            margin={{ top: 8, right: 8, left: -18, bottom: 0 }}
+            margin={{ top: 8, right: 14, left: -18, bottom: 0 }}
           >
             <CartesianGrid
-              stroke="#243249"
+              stroke="rgba(148, 163, 184, 0.12)"
               strokeDasharray="3 3"
               vertical={false}
             />
             <XAxis
               dataKey="language"
-              tick={{ fill: "#94A3B8", fontSize: 11, fontFamily: "JetBrains Mono" }}
-              axisLine={{ stroke: "#243249" }}
+              interval={0}
+              tickFormatter={(val: string) =>
+                val === "JavaScript" ? "JS" : val === "TypeScript" ? "TS" : val
+              }
+              tick={{ fill: "#94A3B8", fontSize: 10, fontFamily: "JetBrains Mono" }}
+              axisLine={{ stroke: "rgba(148, 163, 184, 0.18)" }}
               tickLine={false}
             />
             <YAxis
@@ -57,9 +61,9 @@ export const LanguageBarChart: React.FC<LanguageBarChartProps> = ({ data }) => {
             <Bar
               dataKey="scans"
               name="Scans"
-              radius={[6, 6, 0, 0]}
+              radius={[7, 7, 0, 0]}
               maxBarSize={42}
-              animationDuration={550}
+              isAnimationActive={false}
             >
               {data.map((entry) => (
                 <Cell key={entry.language} fill={entry.color} />
@@ -69,9 +73,9 @@ export const LanguageBarChart: React.FC<LanguageBarChartProps> = ({ data }) => {
         </ResponsiveContainer>
       </div>
 
-      <div className="mt-3 pt-3 border-t border-[#243249] flex items-center justify-between text-[11px] text-[#94A3B8]">
+      <div className="mt-3 pt-3 border-t border-[var(--border-hairline)] flex items-center justify-between text-[11px] text-[#A6B7CE]">
         <span>Scan counts across supported languages</span>
-        <span className="font-mono tabular-nums">
+        <span className="font-mono tabular-nums text-[#94A3B8]">
           {data.reduce((s, d) => s + d.scans, 0)} total scans
         </span>
       </div>

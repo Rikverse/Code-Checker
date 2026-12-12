@@ -15,15 +15,21 @@ export const LoadingState: React.FC<LoadingStateProps> = ({
   activeStepIndex = 0,
 }) => {
   return (
-    <div className="panel-surface rounded-xl p-8 flex flex-col items-center justify-center min-h-[380px] text-center">
-      <div className="w-11 h-11 rounded-lg bg-[#172235] border border-[#35C8F4]/30 text-[#35C8F4] flex items-center justify-center mb-5 glow-cyan-subtle">
-        <Loader2 className="w-5 h-5 animate-spin" />
+    <div className="panel-surface rounded-2xl p-8 flex flex-col items-center justify-center min-h-[380px] flex-1 text-center">
+      <div className="relative mb-5">
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 rounded-2xl bg-[#35C8F4]/30 blur-xl"
+        />
+        <div className="relative w-12 h-12 rounded-2xl bg-gradient-to-br from-[#35C8F4]/20 to-[#9875F5]/20 border border-[#35C8F4]/40 text-[#35C8F4] flex items-center justify-center">
+          <Loader2 className="w-5 h-5 animate-spin" />
+        </div>
       </div>
 
-      <h3 className="font-display text-lg font-semibold text-[#F1F5FA] mb-1.5">
+      <h3 className="font-display text-lg font-semibold text-[var(--text-primary)] mb-1.5">
         {title}
       </h3>
-      <p className="text-xs sm:text-sm text-[#94A3B8] max-w-md mb-6">
+      <p className="text-xs sm:text-sm text-[var(--text-secondary)] max-w-md mb-6 leading-relaxed">
         {description}
       </p>
 
@@ -35,19 +41,19 @@ export const LoadingState: React.FC<LoadingStateProps> = ({
             return (
               <div
                 key={step}
-                className={`flex items-center justify-between px-3.5 py-2.5 rounded-lg border text-xs transition-colors ${
+                className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl border text-xs transition-colors ${
                   isCurrent
-                    ? "bg-[#172235] border-[#35C8F4]/40 text-[#F1F5FA]"
+                    ? "bg-[#162138] border-[#35C8F4]/45 text-[var(--text-primary)] shadow-[0_0_18px_-8px_rgba(53,200,244,0.5)]"
                     : isDone
-                    ? "bg-[#35D399]/10 border-[#35D399]/30 text-[#35D399]"
-                    : "bg-[#0C1220] border-[#243249] text-[#94A3B8]"
+                    ? "bg-[#35D399]/10 border-[#35D399]/35 text-[#35D399]"
+                    : "bg-[#090F1D]/85 border-[var(--border-hairline)] text-[var(--text-secondary)]"
                 }`}
               >
                 <span className="font-medium">{step}</span>
                 <span
-                  className={`font-mono text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded ${
+                  className={`font-mono text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full ${
                     isCurrent
-                      ? "bg-[#35C8F4] text-[#090E18] font-semibold"
+                      ? "bg-[#35C8F4] text-[#070B14] font-semibold"
                       : ""
                   }`}
                 >

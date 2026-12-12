@@ -69,10 +69,10 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 animate-fade-up">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <div className="font-mono text-[10px] uppercase tracking-[0.12em] text-[#35C8F4]">
+          <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#35C8F4]">
             Workspace Repository
           </div>
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#F1F5FA] tracking-tight mt-0.5">
@@ -83,7 +83,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
         <button
           type="button"
           onClick={() => setShowCreateForm((v) => !v)}
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold bg-[#35C8F4] hover:bg-[#5AD3F7] text-[#090E18] transition-colors cursor-pointer whitespace-nowrap"
+          className="btn-brand inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs cursor-pointer whitespace-nowrap"
         >
           <Plus className="w-3.5 h-3.5" />
           <span>New Project</span>
@@ -91,16 +91,16 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
       </div>
 
       {/* Search Bar */}
-      <div className="panel-surface rounded-xl p-3.5">
+      <div className="panel-surface rounded-2xl p-3.5">
         <div className="relative">
-          <Search className="w-3.5 h-3.5 text-[#94A3B8] absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="w-3.5 h-3.5 text-[#94A3B8] absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search saved projects by name, filename, or language..."
             aria-label="Search projects"
-            className="w-full bg-[#0C1220] border border-[#243249] rounded-lg pl-8 pr-3 py-2 text-xs text-[#F1F5FA] placeholder:text-[#64748B] focus:outline-none focus:border-[#35C8F4]"
+            className="w-full bg-[#090F1D] border border-[var(--border-hairline)] rounded-xl pl-9 pr-3.5 py-2.5 text-xs text-[#F1F5FA] placeholder:text-[#8A9DB8] focus:outline-none focus:border-[#35C8F4] transition-colors"
           />
         </div>
       </div>
@@ -109,7 +109,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
       {showCreateForm && (
         <form
           onSubmit={handleCreateSubmit}
-          className="panel-surface rounded-xl p-6 space-y-4"
+          className="panel-surface rounded-2xl p-5 sm:p-6 space-y-4 animate-fade-up"
         >
           <h2 className="font-display text-base font-semibold text-[#F1F5FA]">
             Create Workspace Project
@@ -118,7 +118,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
             <div className="space-y-1.5">
               <label
                 htmlFor="proj-name"
-                className="block text-xs font-medium text-[#F1F5FA]"
+                className="block text-xs font-medium text-[#E2E8F0]"
               >
                 Project Name
               </label>
@@ -129,14 +129,14 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Auth Service Handler"
-                className="w-full bg-[#0C1220] border border-[#243249] rounded-lg px-3 py-2 text-xs text-[#F1F5FA] placeholder:text-[#64748B] focus:outline-none focus:border-[#35C8F4]"
+                className="w-full bg-[#090F1D] border border-[var(--border-hairline)] rounded-xl px-3.5 py-2.5 text-xs text-[#F1F5FA] placeholder:text-[#8A9DB8] focus:outline-none focus:border-[#35C8F4] transition-colors"
               />
             </div>
 
             <div className="space-y-1.5">
               <label
                 htmlFor="proj-file"
-                className="block text-xs font-medium text-[#F1F5FA]"
+                className="block text-xs font-medium text-[#E2E8F0]"
               >
                 Entry File Name
               </label>
@@ -145,12 +145,12 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
                 type="text"
                 value={fileName}
                 onChange={(e) => setFileName(e.target.value)}
-                className="w-full bg-[#0C1220] border border-[#243249] rounded-lg px-3 py-2 text-xs font-mono text-[#F1F5FA] focus:outline-none focus:border-[#35C8F4]"
+                className="w-full bg-[#090F1D] border border-[var(--border-hairline)] rounded-xl px-3.5 py-2.5 text-xs font-mono text-[#F1F5FA] focus:outline-none focus:border-[#35C8F4] transition-colors"
               />
             </div>
 
             <div className="space-y-1.5">
-              <span className="block text-xs font-medium text-[#F1F5FA]">
+              <span className="block text-xs font-medium text-[#E2E8F0]">
                 Language
               </span>
               <LanguageSelector
@@ -164,7 +164,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
           <div className="space-y-1.5">
             <label
               htmlFor="proj-desc"
-              className="block text-xs font-medium text-[#F1F5FA]"
+              className="block text-xs font-medium text-[#E2E8F0]"
             >
               Description
             </label>
@@ -174,7 +174,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Short summary of what this module inspects"
-              className="w-full bg-[#0C1220] border border-[#243249] rounded-lg px-3 py-2 text-xs text-[#F1F5FA] placeholder:text-[#64748B] focus:outline-none focus:border-[#35C8F4]"
+              className="w-full bg-[#090F1D] border border-[var(--border-hairline)] rounded-xl px-3.5 py-2.5 text-xs text-[#F1F5FA] placeholder:text-[#8A9DB8] focus:outline-none focus:border-[#35C8F4] transition-colors"
             />
           </div>
 
@@ -182,13 +182,13 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
             <button
               type="button"
               onClick={() => setShowCreateForm(false)}
-              className="px-3.5 py-2 rounded-lg text-xs font-medium bg-[#172235] hover:bg-[#1F2D45] text-[#F1F5FA] border border-[#243249] transition-colors cursor-pointer"
+              className="btn-ghost px-4 py-2 rounded-xl text-xs font-medium cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="px-4 py-2 rounded-lg text-xs font-semibold bg-[#35C8F4] hover:bg-[#5AD3F7] text-[#090E18] transition-colors cursor-pointer"
+              className="btn-brand px-4 py-2 rounded-xl text-xs cursor-pointer"
             >
               Create & Open
             </button>
@@ -215,18 +215,22 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
         />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-          {filtered.map((project) => (
+          {filtered.map((project, idx) => (
             <div
               key={project.id}
-              className="panel-surface hover:border-[#35C8F4]/40 rounded-xl p-5 flex flex-col justify-between gap-4 transition-colors"
+              data-tone="cyan"
+              className={`panel-surface panel-lift rounded-2xl p-5 flex flex-col justify-between gap-4 animate-fade-up stagger-${Math.min(
+                idx + 1,
+                6
+              )}`}
             >
-              <div className="space-y-2">
+              <div className="space-y-2 min-w-0">
                 <div className="flex items-center justify-between gap-2 text-xs text-[#94A3B8]">
-                  <span className="inline-flex items-center gap-1.5 font-mono text-[#35C8F4] font-medium">
-                    <Code2 className="w-3.5 h-3.5" />
-                    {project.fileName}
+                  <span className="inline-flex items-center gap-1.5 font-mono text-[#35C8F4] font-medium truncate">
+                    <Code2 className="w-3.5 h-3.5 shrink-0" />
+                    <span className="truncate">{project.fileName}</span>
                   </span>
-                  <span className="font-mono uppercase text-[10px]">
+                  <span className="font-mono uppercase text-[10px] px-2 py-0.5 rounded-full bg-[#090F1D] border border-[var(--border-hairline)] text-[#A6B7CE] shrink-0">
                     {project.language}
                   </span>
                 </div>
@@ -234,22 +238,22 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
                 <h3 className="font-display text-base font-semibold text-[#F1F5FA] truncate">
                   {project.name}
                 </h3>
-                <p className="text-xs text-[#94A3B8] line-clamp-2 leading-relaxed">
+                <p className="text-xs text-[#A6B7CE] line-clamp-2 leading-relaxed">
                   {project.description}
                 </p>
               </div>
 
-              <div className="pt-3 border-t border-[#243249] flex items-center justify-between gap-2">
+              <div className="pt-3 border-t border-[var(--border-hairline)] flex items-center justify-between gap-2">
                 <span className="font-mono text-[11px] text-[#94A3B8] tabular-nums">
                   {project.code ? `${project.code.split("\n").length} lines` : "Empty"} ·{" "}
                   {new Date(project.updatedAt).toLocaleDateString()}
                 </span>
 
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-1.5 shrink-0">
                   <button
                     type="button"
                     onClick={() => onOpenProject(project)}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#172235] hover:bg-[#1F2D45] text-[#F1F5FA] border border-[#243249] transition-colors cursor-pointer"
+                    className="btn-ghost inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium cursor-pointer"
                   >
                     <ExternalLink className="w-3 h-3 text-[#35C8F4]" />
                     <span>Open</span>
@@ -258,7 +262,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
                     type="button"
                     onClick={() => setDeleteTargetId(project.id)}
                     aria-label={`Delete project ${project.name}`}
-                    className="p-1.5 rounded-lg text-[#94A3B8] hover:text-[#F06464] hover:bg-[#F06464]/10 transition-colors cursor-pointer"
+                    className="p-2 rounded-xl text-[#94A3B8] hover:text-[#F88888] hover:bg-[#F06464]/12 transition-colors cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>

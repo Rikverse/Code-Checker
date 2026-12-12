@@ -30,8 +30,8 @@ export const IssueDetailPanel: React.FC<IssueDetailPanelProps> = ({
 }) => {
   return (
     <div
-      className={`border-b border-[#243249] last:border-b-0 transition-colors ${
-        issue.resolved ? "opacity-65 bg-[#0C1220]/40" : "hover:bg-[#172235]/50"
+      className={`border-b border-[var(--border-hairline)] last:border-b-0 transition-colors ${
+        issue.resolved ? "opacity-65 bg-[#090F1D]/45" : "hover:bg-white/[0.03]"
       }`}
     >
       {/* Summary Row */}
@@ -45,7 +45,7 @@ export const IssueDetailPanel: React.FC<IssueDetailPanelProps> = ({
           {isExpanded ? (
             <ChevronDown className="w-4 h-4 text-[#35C8F4] shrink-0" />
           ) : (
-            <ChevronRight className="w-4 h-4 text-[#94A3B8] shrink-0" />
+            <ChevronRight className="w-4 h-4 text-[var(--text-secondary)] shrink-0" />
           )}
 
           <SeverityBadge
@@ -58,19 +58,19 @@ export const IssueDetailPanel: React.FC<IssueDetailPanelProps> = ({
               <span
                 className={`text-xs sm:text-sm font-semibold truncate ${
                   issue.resolved
-                    ? "line-through text-[#94A3B8]"
-                    : "text-[#F1F5FA]"
+                    ? "line-through text-[var(--text-secondary)]"
+                    : "text-[var(--text-primary)]"
                 }`}
               >
                 {issue.title}
               </span>
             </div>
 
-            <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[#94A3B8] mt-0.5">
-              <span className="inline-flex items-center gap-1 font-mono uppercase tracking-wider text-[10px] font-medium text-[#F1F5FA]">
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[var(--text-secondary)] mt-0.5">
+              <span className="inline-flex items-center gap-1 font-mono uppercase tracking-wider text-[10px] font-medium text-[var(--text-primary)]">
                 {issue.source === "ai" ? (
                   <>
-                    <Cpu className="w-3 h-3 text-[#9875F5]" />
+                    <Cpu className="w-3 h-3 text-[#C4B0FF]" />
                     <span>AI Analysis</span>
                   </>
                 ) : (
@@ -102,7 +102,7 @@ export const IssueDetailPanel: React.FC<IssueDetailPanelProps> = ({
             <button
               type="button"
               onClick={() => onJumpToLine(issue.line!)}
-              className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-mono bg-[#172235] hover:bg-[#1F2D45] text-[#F1F5FA] border border-[#243249] transition-colors cursor-pointer"
+              className="btn-ghost hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-mono cursor-pointer"
               title="Highlight line in editor"
             >
               <MapPin className="w-3 h-3 text-[#35C8F4]" />
@@ -113,10 +113,10 @@ export const IssueDetailPanel: React.FC<IssueDetailPanelProps> = ({
           <button
             type="button"
             onClick={() => onToggleResolved(issue.id)}
-            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-medium border transition-colors cursor-pointer whitespace-nowrap ${
+            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-colors cursor-pointer whitespace-nowrap ${
               issue.resolved
-                ? "bg-[#35D399]/10 text-[#35D399] border-[#35D399]/30"
-                : "bg-[#172235] hover:bg-[#1F2D45] text-[#F1F5FA] border-[#243249]"
+                ? "bg-[#35D399]/12 text-[#35D399] border-[#35D399]/35"
+                : "btn-ghost"
             }`}
           >
             <Check className="w-3 h-3" />
@@ -129,8 +129,8 @@ export const IssueDetailPanel: React.FC<IssueDetailPanelProps> = ({
       {isExpanded && (
         <div className="px-4 pb-4 pt-1 pl-11 space-y-3">
           {issue.codeSnippet && (
-            <div className="bg-[#0C1220] border border-[#243249] rounded-lg px-3.5 py-2.5 font-mono text-xs text-[#F06464] overflow-x-auto">
-              <div className="text-[10px] uppercase tracking-wider text-[#94A3B8] mb-1">
+            <div className="bg-[#090F1D] border border-[var(--border-hairline)] rounded-xl px-3.5 py-2.5 font-mono text-xs text-[#F06464] overflow-x-auto">
+              <div className="text-[10px] uppercase tracking-wider text-[var(--text-secondary)] mb-1">
                 {issue.fileName}
                 {issue.line !== null ? `:${issue.line}` : ""}
               </div>
@@ -140,22 +140,22 @@ export const IssueDetailPanel: React.FC<IssueDetailPanelProps> = ({
 
           <div className="grid grid-cols-1 gap-2 text-xs leading-relaxed">
             <div>
-              <span className="font-semibold text-[#F1F5FA]">Explanation: </span>
-              <span className="text-[#94A3B8]">{issue.explanation}</span>
+              <span className="font-semibold text-[var(--text-primary)]">Explanation: </span>
+              <span className="text-[var(--text-secondary)]">{issue.explanation}</span>
             </div>
 
             {issue.whyItHappened && (
               <div>
-                <span className="font-semibold text-[#F1F5FA]">
+                <span className="font-semibold text-[var(--text-primary)]">
                   Root Cause:{" "}
                 </span>
-                <span className="text-[#94A3B8]">{issue.whyItHappened}</span>
+                <span className="text-[var(--text-secondary)]">{issue.whyItHappened}</span>
               </div>
             )}
 
             {issue.recommendation && (
               <div>
-                <span className="font-semibold text-[#F1F5FA]">
+                <span className="font-semibold text-[var(--text-primary)]">
                   {issue.source === "ai"
                     ? "Suggested Correction: "
                     : "Recommendation: "}
@@ -170,7 +170,7 @@ export const IssueDetailPanel: React.FC<IssueDetailPanelProps> = ({
               <button
                 type="button"
                 onClick={() => onApplyFix(issue.suggestedFix!)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#35C8F4] hover:bg-[#5AD3F7] text-[#090E18] transition-colors cursor-pointer"
+                className="btn-brand inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs cursor-pointer"
               >
                 <Wrench className="w-3.5 h-3.5" />
                 <span>Apply Suggested Fix</span>

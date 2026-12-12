@@ -21,14 +21,20 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
   onSecondaryAction,
 }) => {
   return (
-    <div className="panel-surface rounded-xl p-8 flex flex-col items-center justify-center min-h-[280px] text-center">
-      <div className="w-11 h-11 rounded-lg bg-[#172235] border border-[#243249] flex items-center justify-center text-[#35C8F4] mb-4">
-        <Icon className="w-5 h-5" />
+    <div className="panel-surface rounded-2xl p-8 flex flex-col items-center justify-center min-h-[280px] text-center flex-1">
+      <div className="relative mb-5 animate-float">
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 rounded-2xl bg-gradient-to-br from-[#35C8F4]/35 to-[#9875F5]/35 blur-xl"
+        />
+        <div className="relative w-12 h-12 rounded-2xl bg-gradient-to-br from-[#35C8F4]/20 to-[#9875F5]/20 border border-[#35C8F4]/40 flex items-center justify-center text-[#35C8F4] shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]">
+          <Icon className="w-5 h-5" />
+        </div>
       </div>
-      <h3 className="font-display text-base font-semibold text-[#F1F5FA] mb-1.5">
+      <h3 className="font-display text-base sm:text-lg font-semibold text-[var(--text-primary)] mb-1.5">
         {title}
       </h3>
-      <p className="text-xs sm:text-sm text-[#94A3B8] max-w-md leading-relaxed">
+      <p className="text-xs sm:text-sm text-[var(--text-secondary)] max-w-md leading-relaxed">
         {description}
       </p>
 
@@ -38,7 +44,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
             <button
               type="button"
               onClick={onAction}
-              className="px-4 py-2 rounded-lg text-xs font-semibold bg-[#35C8F4] hover:bg-[#5AD3F7] text-[#090E18] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              className="btn-brand px-4 py-2 rounded-xl text-xs cursor-pointer whitespace-nowrap shrink-0"
             >
               {actionLabel}
             </button>
@@ -47,7 +53,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
             <button
               type="button"
               onClick={onSecondaryAction}
-              className="px-4 py-2 rounded-lg text-xs font-medium bg-[#172235] hover:bg-[#1F2D45] text-[#F1F5FA] border border-[#243249] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              className="btn-ghost px-4 py-2 rounded-xl text-xs font-medium cursor-pointer whitespace-nowrap shrink-0"
             >
               {secondaryLabel}
             </button>

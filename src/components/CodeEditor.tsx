@@ -67,8 +67,55 @@ interface CodeEditorProps {
   onOpenProject: (project: ProjectItem) => void;
   onSelectSample: (sample: CodeSample) => void;
   onFileLoaded?: (fileName: string, detectedLang: LanguageType | null) => void;
+  onFileError?: (message: string) => void;
   onSaveProject?: () => void;
   onFormatApplied?: () => void;
+}
+
+const ALLOWED_UPLOAD_EXTENSIONS = new Set([
+  ".js",
+  ".jsx",
+  ".mjs",
+  ".cjs",
+  ".ts",
+  ".tsx",
+  ".mts",
+  ".py",
+  ".pyw",
+  ".cpp",
+  ".cc",
+  ".cxx",
+  ".h",
+  ".hpp",
+  ".java",
+  ".html",
+  ".htm",
+  ".css",
+  ".go",
+  ".rs",
+  ".sql",
+  ".txt",
+  ".log",
+]);
+
+const MAX_UPLOAD_BYTES = 512 * 1024; // 512 KB
+const MAX_UPLOAD_CHARS = 200_000;
+
+function sanitizeUploadedFileName(rawName: string): string {
+  const baseName = rawName.replace(/^.*[\\/]/, "");
+  const cleaned = baseName.replace(/[^\w.\- ()]/g, "_").trim().slice(0, 80);
+  if (!cleaned || cleaned === "." || cleaned === "..") {
+    return "uploaded.txt";
+  }
+  return cleaned;
+}
+
+function hasAllowedExtension(fileName: string): boolean {
+  const lower = fileName.toLowerCase();
+  for (const ext of ALLOWED_UPLOAD_EXTENSIONS) {
+    if (lower.endsWith(ext)) return true;
+  }
+  return false;
 }
 
 function getLanguageExtension(lang: LanguageType, mode: AnalysisMode) {
@@ -171,6 +218,7 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
   onOpenProject,
   onSelectSample,
   onFileLoaded,
+  onFileError,
   onSaveProject,
   onFormatApplied,
 }) => {
@@ -180,6 +228,7 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
   const editorHostRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const langCompartmentRef = useRef(new Compartment());
   const wrapCompartmentRef = useRef(new Compartment());
@@ -263,6 +312,7 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
     viewRef.current = view;
 
     return () => {
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
       view.destroy();
       viewRef.current = null;
     };
@@ -351,10 +401,15 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
     view.dispatch({ effects });
   }, [errorLine, highlightedLine, mode]);
 
-  const handleCopy = () => {
-    navigator.clipboard.writeText(activeValue);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1800);
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(activeValue);
+      setCopied(true);
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = setTimeout(() => setCopied(false), 1800);
+    } catch {
+      onFileError?.("Clipboard access was blocked by the browser.");
+    }
   };
 
   const handleClear = () => {
@@ -366,18 +421,48 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
   };
 
   const processUploadedFile = async (file: File) => {
-    if (file.size > 1024 * 1024) return;
-    const text = await file.text();
-    const detected = detectLanguageFromFileName(file.name);
-    setFileName(file.name);
-
-    if (mode === "terminal") {
-      setTerminalErrorText(text);
-    } else {
-      if (detected) setLanguage(detected);
-      setCode(text);
+    const safeName = sanitizeUploadedFileName(file.name);
+    if (!hasAllowedExtension(safeName)) {
+      onFileError?.(
+        `Unsupported file type for "${safeName}". Only plain-text source and log files are accepted.`
+      );
+      return;
     }
-    onFileLoaded?.(file.name, detected);
+    if (file.size > MAX_UPLOAD_BYTES) {
+      onFileError?.(
+        `File "${safeName}" exceeds the 512 KB upload limit.`
+      );
+      return;
+    }
+
+    try {
+      const text = await file.text();
+      if (text.includes("\u0000")) {
+        onFileError?.(
+          `File "${safeName}" appears to contain binary data and was rejected.`
+        );
+        return;
+      }
+      if (text.length > MAX_UPLOAD_CHARS) {
+        onFileError?.(
+          `File "${safeName}" exceeds the ${MAX_UPLOAD_CHARS.toLocaleString()} character editor limit.`
+        );
+        return;
+      }
+
+      const detected = detectLanguageFromFileName(safeName);
+      setFileName(safeName);
+
+      if (mode === "terminal") {
+        setTerminalErrorText(text);
+      } else {
+        if (detected) setLanguage(detected);
+        setCode(text);
+      }
+      onFileLoaded?.(safeName, detected);
+    } catch {
+      onFileError?.(`Unable to read "${safeName}".`);
+    }
   };
 
   const handleFileInputChange = async (
@@ -414,18 +499,18 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
         setIsDragging(false);
       }}
       onDrop={handleDrop}
-      className="relative panel-surface rounded-xl overflow-hidden flex flex-col h-full"
+      className="relative panel-surface rounded-2xl overflow-hidden flex flex-col h-full"
     >
       <input
         ref={fileInputRef}
         type="file"
         onChange={handleFileInputChange}
-        accept=".js,.jsx,.ts,.tsx,.py,.cpp,.cc,.h,.hpp,.java,.html,.htm,.css,.go,.rs,.sql,.txt,.log"
+        accept=".js,.jsx,.mjs,.cjs,.ts,.tsx,.mts,.py,.pyw,.cpp,.cc,.cxx,.h,.hpp,.java,.html,.htm,.css,.go,.rs,.sql,.txt,.log"
         className="hidden"
       />
 
       {/* IDE Header Toolbar */}
-      <div className="bg-[#172235] px-3.5 py-2.5 border-b border-[#243249] flex flex-wrap items-center justify-between gap-2.5">
+      <div className="bg-[#0F1728]/90 px-3.5 py-2.5 border-b border-[var(--border-hairline)] flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex items-center gap-2.5 min-w-0">
           {mode !== "terminal" ? (
             <LanguageSelector
@@ -434,20 +519,20 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
               variant="dark"
             />
           ) : (
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#0C1220] border border-[#243249] font-mono text-xs font-medium text-[#F1F5FA]">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#090F1D]/90 border border-[var(--border-hairline)] font-mono text-xs font-medium text-[var(--text-primary)]">
               <Terminal className="w-3.5 h-3.5 text-[#35D399]" />
               <span>Stack Trace Input</span>
             </div>
           )}
 
-          <div className="hidden sm:flex items-center gap-1.5 text-xs text-[#94A3B8] font-mono truncate max-w-[170px]">
-            <FileCode2 className="w-3.5 h-3.5 text-[#64748B] shrink-0" />
+          <div className="hidden sm:flex items-center gap-1.5 text-xs text-[var(--text-secondary)] font-mono truncate max-w-[170px]">
+            <FileCode2 className="w-3.5 h-3.5 text-[#35C8F4] shrink-0" />
             <span className="truncate">{fileName}</span>
           </div>
         </div>
 
         {/* IDE Action Controls */}
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1.5 flex-wrap">
           {mode !== "terminal" && (
             <button
               type="button"
@@ -460,10 +545,10 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
                 setCode(formatted);
                 onFormatApplied?.();
               }}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#0C1220] hover:bg-[#111A2A] text-[#F1F5FA] border border-[#243249] transition-colors cursor-pointer whitespace-nowrap"
+              className="btn-ghost inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium cursor-pointer whitespace-nowrap"
               title="Format indentation and whitespace"
             >
-              <Wand2 className="w-3.5 h-3.5 text-[#9875F5]" />
+              <Wand2 className="w-3.5 h-3.5 text-[#C4B0FF]" />
               <span className="hidden xl:inline">Format</span>
             </button>
           )}
@@ -472,7 +557,7 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
             <button
               type="button"
               onClick={onSaveProject}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#0C1220] hover:bg-[#111A2A] text-[#F1F5FA] border border-[#243249] transition-colors cursor-pointer whitespace-nowrap"
+              className="btn-ghost inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium cursor-pointer whitespace-nowrap"
               title="Save current file to Projects"
             >
               <FolderPlus className="w-3.5 h-3.5 text-[#35D399]" />
@@ -483,7 +568,7 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#0C1220] hover:bg-[#111A2A] text-[#F1F5FA] border border-[#243249] transition-colors cursor-pointer whitespace-nowrap"
+            className="btn-ghost inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium cursor-pointer whitespace-nowrap"
             title="Upload source or log file"
           >
             <Upload className="w-3.5 h-3.5 text-[#35C8F4]" />
@@ -493,7 +578,7 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
           <button
             type="button"
             onClick={handleCopy}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#0C1220] hover:bg-[#111A2A] text-[#F1F5FA] border border-[#243249] transition-colors cursor-pointer whitespace-nowrap"
+            className="btn-ghost inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium cursor-pointer whitespace-nowrap"
             title="Copy editor contents"
           >
             {copied ? (
@@ -503,7 +588,7 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
               </>
             ) : (
               <>
-                <Copy className="w-3.5 h-3.5 text-[#94A3B8]" />
+                <Copy className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
                 <span className="hidden sm:inline">Copy</span>
               </>
             )}
@@ -512,17 +597,17 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
           <button
             type="button"
             onClick={onResetCode}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#0C1220] hover:bg-[#111A2A] text-[#F1F5FA] border border-[#243249] transition-colors cursor-pointer whitespace-nowrap"
+            className="btn-ghost inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium cursor-pointer whitespace-nowrap"
             title="Reset to default snippet"
           >
-            <RotateCcw className="w-3.5 h-3.5 text-[#94A3B8]" />
+            <RotateCcw className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
             <span className="hidden sm:inline">Reset</span>
           </button>
 
           <button
             type="button"
             onClick={handleClear}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#0C1220] hover:bg-[#F06464]/15 text-[#F1F5FA] hover:text-[#F06464] border border-[#243249] hover:border-[#F06464]/30 transition-colors cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium bg-[#090F1D]/85 hover:bg-[#F06464]/15 text-[var(--text-primary)] hover:text-[#F06464] border border-[var(--border-hairline)] hover:border-[#F06464]/35 transition-colors cursor-pointer whitespace-nowrap"
             title="Clear editor"
           >
             <Trash2 className="w-3.5 h-3.5" />
@@ -532,7 +617,7 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
       </div>
 
       {/* IDE Body: File Explorer + CodeMirror 6 */}
-      <div className="relative flex-1 flex min-h-[400px] bg-[#0C1220] overflow-hidden">
+      <div className="relative flex-1 flex min-h-[340px] bg-[#090F1D] overflow-hidden">
         <IdeFileExplorer
           activeFileName={mode === "terminal" ? "terminal.log" : fileName}
           projects={projects}
@@ -560,18 +645,18 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
       </div>
 
       {/* IDE Footer */}
-      <div className="bg-[#172235] px-4 py-3 border-t border-[#243249] flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2 text-xs text-[#94A3B8] font-mono tabular-nums">
+      <div className="bg-[#0F1728]/90 px-4 py-3 border-t border-[var(--border-hairline)] flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2 text-xs text-[var(--text-secondary)] font-mono tabular-nums">
           <span>{totalLines} lines</span>
-          <span aria-hidden="true" className="text-[#64748B]">
+          <span aria-hidden="true" className="text-[var(--text-muted)]">
             ·
           </span>
           <span>{activeValue.length} chars</span>
-          <span aria-hidden="true" className="text-[#64748B] hidden sm:inline">
+          <span aria-hidden="true" className="text-[var(--text-muted)] hidden sm:inline">
             ·
           </span>
-          <span className="text-[#64748B] hidden sm:inline font-sans">
-            UTF-8 · Drag & drop enabled
+          <span className="text-[var(--text-secondary)] hidden sm:inline font-sans">
+            UTF-8 · Drag & drop · AI scans send buffer to server
           </span>
         </div>
 
@@ -579,7 +664,7 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
           type="button"
           onClick={onRunAction}
           disabled={!canRun}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-[#35C8F4] hover:bg-[#5AD3F7] text-[#090E18] transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed whitespace-nowrap shrink-0 glow-cyan-subtle"
+          className="btn-brand inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed whitespace-nowrap shrink-0"
         >
           {isLoading ? (
             <>

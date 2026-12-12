@@ -32,17 +32,17 @@ export const SeverityStackedBarChart: React.FC<
         <ResponsiveContainer width="100%" height="100%">
           <BarChart
             data={data}
-            margin={{ top: 8, right: 8, left: -18, bottom: 0 }}
+            margin={{ top: 8, right: 14, left: -18, bottom: 0 }}
           >
             <CartesianGrid
-              stroke="#243249"
+              stroke="rgba(148, 163, 184, 0.12)"
               strokeDasharray="3 3"
               vertical={false}
             />
             <XAxis
               dataKey="label"
               tick={{ fill: "#94A3B8", fontSize: 11, fontFamily: "JetBrains Mono" }}
-              axisLine={{ stroke: "#243249" }}
+              axisLine={{ stroke: "rgba(148, 163, 184, 0.18)" }}
               tickLine={false}
             />
             <YAxis
@@ -61,7 +61,7 @@ export const SeverityStackedBarChart: React.FC<
               stackId="sev"
               fill="#F06464"
               maxBarSize={36}
-              animationDuration={450}
+              isAnimationActive={false}
             />
             <Bar
               dataKey="high"
@@ -69,7 +69,7 @@ export const SeverityStackedBarChart: React.FC<
               stackId="sev"
               fill="#FB923C"
               maxBarSize={36}
-              animationDuration={500}
+              isAnimationActive={false}
             />
             <Bar
               dataKey="medium"
@@ -77,22 +77,22 @@ export const SeverityStackedBarChart: React.FC<
               stackId="sev"
               fill="#F5A742"
               maxBarSize={36}
-              animationDuration={550}
+              isAnimationActive={false}
             />
             <Bar
               dataKey="low"
               name="Low"
               stackId="sev"
               fill="#35C8F4"
-              radius={[4, 4, 0, 0]}
+              radius={[5, 5, 0, 0]}
               maxBarSize={36}
-              animationDuration={600}
+              isAnimationActive={false}
             />
           </BarChart>
         </ResponsiveContainer>
       </div>
 
-      <div className="mt-3 pt-3 border-t border-[#243249] flex flex-wrap items-center gap-4 text-[11px] text-[#94A3B8]">
+      <div className="mt-3 pt-3 border-t border-[var(--border-hairline)] flex flex-wrap items-center gap-4 text-[11px] text-[#A6B7CE]">
         <span className="inline-flex items-center gap-1.5">
           <span className="w-2.5 h-2.5 rounded-xs bg-[#F06464]" />
           Critical

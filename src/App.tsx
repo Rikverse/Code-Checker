@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { AlertCircle, RefreshCw } from "lucide-react";
 
@@ -33,6 +33,7 @@ import {
   saveScanHistory,
   saveUserSettings,
 } from "./utils/storage";
+import { postJsonWithTimeout } from "./utils/apiClient";
 
 import { Sidebar } from "./components/layout/Sidebar";
 import { TopNav } from "./components/layout/TopNav";
@@ -110,18 +111,41 @@ export default function App() {
     saveProjects(projects);
   }, [projects]);
 
+  const toastTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(
+    new Map()
+  );
+  const activeRequestAbortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    const timers = toastTimersRef.current;
+    return () => {
+      activeRequestAbortRef.current?.abort();
+      for (const timer of timers.values()) {
+        clearTimeout(timer);
+      }
+      timers.clear();
+    };
+  }, []);
+
   const addToast = useCallback(
     (toast: Omit<ToastMessage, "id">) => {
       const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
       setToasts((prev) => [...prev, { ...toast, id }]);
-      setTimeout(() => {
+      const timer = setTimeout(() => {
+        toastTimersRef.current.delete(id);
         setToasts((prev) => prev.filter((t) => t.id !== id));
       }, 4000);
+      toastTimersRef.current.set(id, timer);
     },
     []
   );
 
   const dismissToast = useCallback((id: string) => {
+    const timer = toastTimersRef.current.get(id);
+    if (timer) {
+      clearTimeout(timer);
+      toastTimersRef.current.delete(id);
+    }
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
@@ -136,6 +160,10 @@ export default function App() {
   };
 
   const handleRunAction = async () => {
+    activeRequestAbortRef.current?.abort();
+    const requestAbort = new AbortController();
+    activeRequestAbortRef.current = requestAbort;
+
     setIsLoading(true);
     setLoadingStepIndex(0);
     setApiError(null);
@@ -157,14 +185,13 @@ export default function App() {
         setLoadingStepIndex(1);
 
         // Step 2: Gemini AI debug inspection
-        const res = await fetch("/api/debug", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ language, code }),
-        });
+        const { ok, data } = await postJsonWithTimeout<DebugResponse>(
+          "/api/debug",
+          { language, code },
+          requestAbort.signal
+        );
 
-        const data: DebugResponse & { error?: string } = await res.json();
-        if (!res.ok) {
+        if (!ok) {
           // Still expose static checks if backend fails
           setIssues(staticIssues);
           setHasRunDebugScan(true);
@@ -209,14 +236,13 @@ export default function App() {
         });
       } else if (analysisMode === "explainer") {
         setLoadingStepIndex(1);
-        const res = await fetch("/api/explain", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ language, code, level }),
-        });
+        const { ok, data } = await postJsonWithTimeout<ExplanationResponse>(
+          "/api/explain",
+          { language, code, level },
+          requestAbort.signal
+        );
 
-        const data: ExplanationResponse & { error?: string } = await res.json();
-        if (!res.ok) throw new Error(data.error || "Failed to explain code");
+        if (!ok) throw new Error(data.error || "Failed to explain code");
 
         setExplanationResult(data);
         setActiveScanId(scanId);
@@ -240,19 +266,17 @@ export default function App() {
         addToast({
           type: "success",
           title: "Explanation Ready",
-          description: `Mapped ${data.lines.length} lines for ${currentFile}.`,
+          description: `Mapped ${Array.isArray(data.lines) ? data.lines.length : 0} lines for ${currentFile}.`,
         });
       } else if (analysisMode === "terminal") {
         setLoadingStepIndex(1);
-        const res = await fetch("/api/explain-error", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ language, error: terminalErrorText }),
-        });
+        const { ok, data } = await postJsonWithTimeout<ErrorTranslationResponse>(
+          "/api/explain-error",
+          { language, error: terminalErrorText },
+          requestAbort.signal
+        );
 
-        const data: ErrorTranslationResponse & { error?: string } =
-          await res.json();
-        if (!res.ok) throw new Error(data.error || "Failed to translate error");
+        if (!ok) throw new Error(data.error || "Failed to translate error");
 
         setTerminalResult(data);
         setActiveScanId(scanId);
@@ -282,9 +306,12 @@ export default function App() {
         });
       }
     } catch (err: unknown) {
+      if (requestAbort.signal.aborted && err instanceof Error && err.message.includes("timed out")) {
+        // Proceed to surface timeout
+      }
       const message =
         err instanceof Error ? err.message : "An unexpected error occurred.";
-      console.error("Analysis Error:", err);
+      console.error("Analysis Error:", message);
       setApiError(message);
       addToast({
         type: "error",
@@ -292,6 +319,9 @@ export default function App() {
         description: message,
       });
     } finally {
+      if (activeRequestAbortRef.current === requestAbort) {
+        activeRequestAbortRef.current = null;
+      }
       setIsLoading(false);
     }
   };
@@ -519,9 +549,12 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#090E18] text-[#F1F5FA] flex font-sans selection:bg-[#35C8F4]/25 selection:text-[#F1F5FA] antialiased">
+    <div className="relative min-h-screen bg-[#070B14] text-[#F1F5FA] flex font-sans selection:bg-[#35C8F4]/25 selection:text-[#F1F5FA] antialiased overflow-x-hidden">
+      <div className="ambient-cockpit" aria-hidden="true" />
+
       {/* Collapsible Left Sidebar */}
-      <Sidebar
+      <div className="relative z-10 flex w-full min-w-0">
+        <Sidebar
         activeSection={activeSection}
         onSelectSection={setActiveSection}
         collapsed={sidebarCollapsed}
@@ -602,7 +635,7 @@ export default function App() {
 
                   <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
                     {/* Left Column: Dark IDE Workspace + CodeMirror Editor */}
-                    <div className="xl:col-span-6 h-[560px] lg:h-[650px]">
+                    <div className="xl:col-span-6 h-[520px] sm:h-[580px] xl:h-[660px] xl:sticky xl:top-20 flex flex-col min-w-0">
                       <CodeEditor
                         code={code}
                         setCode={setCode}
@@ -637,6 +670,13 @@ export default function App() {
                               : `Loaded ${loadedName}.`,
                           });
                         }}
+                        onFileError={(errMsg) => {
+                          addToast({
+                            type: "warning",
+                            title: "File Upload Rejected",
+                            description: errMsg,
+                          });
+                        }}
                         onSaveProject={handleSaveCurrentProject}
                         onFormatApplied={() => {
                           addToast({
@@ -649,7 +689,7 @@ export default function App() {
                     </div>
 
                     {/* Right Column: Structured Results & AI Insights */}
-                    <div className="xl:col-span-6 min-h-[540px]">
+                    <div className="xl:col-span-6 xl:min-h-[660px] min-h-[520px] flex flex-col min-w-0">
                       {analysisMode === "debugger" && (
                         <ResultsTable
                           issues={issues}
@@ -762,6 +802,7 @@ export default function App() {
             </motion.div>
           </AnimatePresence>
         </main>
+      </div>
       </div>
 
       {/* Toast Notifications */}

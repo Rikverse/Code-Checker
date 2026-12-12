@@ -62,9 +62,9 @@ export const AISuggestionsView: React.FC<AISuggestionsViewProps> = ({
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 animate-fade-up min-w-0">
       <div>
-        <div className="font-mono text-[10px] uppercase tracking-[0.12em] text-[#9875F5]">
+        <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#B69DF8]">
           Intelligence Archive
         </div>
         <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#F1F5FA] tracking-tight mt-0.5">
@@ -73,20 +73,20 @@ export const AISuggestionsView: React.FC<AISuggestionsViewProps> = ({
       </div>
 
       {/* Filter Header */}
-      <div className="panel-surface rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="relative flex-1 min-w-[220px]">
-          <Search className="w-3.5 h-3.5 text-[#94A3B8] absolute left-3 top-1/2 -translate-y-1/2" />
+      <div className="panel-surface rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="relative flex-1 min-w-0 w-full sm:min-w-[220px]">
+          <Search className="w-3.5 h-3.5 text-[#94A3B8] absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search Gemini error explanations & recommendations..."
             aria-label="Search AI suggestions"
-            className="w-full bg-[#0C1220] border border-[#243249] rounded-lg pl-8 pr-3 py-2 text-xs text-[#F1F5FA] placeholder:text-[#64748B] focus:outline-none focus:border-[#35C8F4]"
+            className="w-full bg-[#090F1D] border border-[var(--border-hairline)] rounded-xl pl-9 pr-3.5 py-2.5 text-xs text-[#F1F5FA] placeholder:text-[#8A9DB8] focus:outline-none focus:border-[#35C8F4] transition-colors"
           />
         </div>
 
-        <div className="flex items-center gap-1 bg-[#0C1220] p-1 rounded-lg border border-[#243249]">
+        <div className="flex flex-wrap items-center gap-1 bg-[#090F1D] p-1 rounded-xl border border-[var(--border-hairline)]">
           {(
             [
               { id: "all", label: "All Insights" },
@@ -99,10 +99,10 @@ export const AISuggestionsView: React.FC<AISuggestionsViewProps> = ({
               key={tab.id}
               type="button"
               onClick={() => setModeFilter(tab.id)}
-              className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+              className={`px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
                 modeFilter === tab.id
-                  ? "bg-[#172235] text-[#9875F5]"
-                  : "text-[#94A3B8] hover:text-[#F1F5FA]"
+                  ? "bg-[#162138] text-[#B69DF8] border border-[#9875F5]/35"
+                  : "text-[#94A3B8] hover:text-[#F1F5FA] border border-transparent"
               }`}
             >
               {tab.label}
@@ -114,11 +114,11 @@ export const AISuggestionsView: React.FC<AISuggestionsViewProps> = ({
       {/* AI Suggestion Feed */}
       <div className="space-y-4">
         {aiScans.length === 0 ? (
-          <div className="panel-surface rounded-xl p-8 text-center text-xs text-[#94A3B8]">
+          <div className="panel-surface rounded-2xl p-8 text-center text-xs text-[#A6B7CE]">
             No AI insights match your current search or filter.
           </div>
         ) : (
-          aiScans.map((scan) => {
+          aiScans.map((scan, idx) => {
             const Icon =
               scan.mode === "debugger"
                 ? Wrench
@@ -129,12 +129,16 @@ export const AISuggestionsView: React.FC<AISuggestionsViewProps> = ({
             return (
               <div
                 key={scan.id}
-                className="panel-surface rounded-xl p-5 space-y-3"
+                data-tone="violet"
+                className={`panel-surface panel-lift rounded-2xl p-5 sm:p-6 space-y-3.5 animate-fade-up stagger-${Math.min(
+                  idx + 1,
+                  6
+                )}`}
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="space-y-1 min-w-0">
                     <div className="flex flex-wrap items-center gap-2 text-xs text-[#94A3B8]">
-                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-[#9875F5]/15 border border-[#9875F5]/30 text-[#9875F5] font-mono text-[10px] font-semibold uppercase tracking-wider">
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#9875F5]/15 border border-[#9875F5]/35 text-[#B69DF8] font-mono text-[10px] font-semibold uppercase tracking-wider">
                         <Cpu className="w-3 h-3 shrink-0" />
                         Gemini AI
                       </span>
@@ -160,7 +164,7 @@ export const AISuggestionsView: React.FC<AISuggestionsViewProps> = ({
                   <button
                     type="button"
                     onClick={() => onOpenScan(scan)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#35C8F4] hover:bg-[#5AD3F7] text-[#090E18] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                    className="btn-brand inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs cursor-pointer whitespace-nowrap shrink-0"
                   >
                     <ExternalLink className="w-3.5 h-3.5" />
                     <span>Open in Analyzer</span>
@@ -168,7 +172,7 @@ export const AISuggestionsView: React.FC<AISuggestionsViewProps> = ({
                 </div>
 
                 {scan.debugResult && (
-                  <div className="bg-[#0C1220] border border-[#243249] rounded-lg p-3.5 space-y-2 text-xs">
+                  <div className="bg-[#090F1D] border border-[var(--border-hairline)] rounded-xl p-4 space-y-2 text-xs">
                     {scan.debugResult.whatWentWrong && (
                       <p className="text-[#CBD5E1] leading-relaxed">
                         <span className="font-semibold text-[#F1F5FA]">
@@ -189,7 +193,7 @@ export const AISuggestionsView: React.FC<AISuggestionsViewProps> = ({
                 )}
 
                 {scan.explanationResult && (
-                  <div className="bg-[#0C1220] border border-[#243249] rounded-lg p-3.5 space-y-1.5 text-xs">
+                  <div className="bg-[#090F1D] border border-[var(--border-hairline)] rounded-xl p-4 space-y-1.5 text-xs">
                     <p className="text-[#CBD5E1] leading-relaxed">
                       <span className="font-semibold text-[#F1F5FA]">
                         Overview:{" "}
@@ -205,7 +209,7 @@ export const AISuggestionsView: React.FC<AISuggestionsViewProps> = ({
                 )}
 
                 {scan.terminalResult && (
-                  <div className="bg-[#0C1220] border border-[#243249] rounded-lg p-3.5 space-y-1.5 text-xs">
+                  <div className="bg-[#090F1D] border border-[var(--border-hairline)] rounded-xl p-4 space-y-1.5 text-xs">
                     <p className="text-[#CBD5E1] leading-relaxed">
                       <span className="font-semibold text-[#F1F5FA]">
                         Root Cause:{" "}

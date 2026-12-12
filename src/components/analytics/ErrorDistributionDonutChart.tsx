@@ -41,9 +41,9 @@ export const ErrorDistributionDonutChart: React.FC<
                 innerRadius={56}
                 outerRadius={84}
                 paddingAngle={3}
-                stroke="#111A2A"
+                stroke="#0F1728"
                 strokeWidth={2}
-                animationDuration={550}
+                isAnimationActive={false}
               >
                 {data.map((entry) => (
                   <Cell key={entry.key} fill={entry.color} />
@@ -67,7 +67,7 @@ export const ErrorDistributionDonutChart: React.FC<
           {data.map((slice) => (
             <div
               key={slice.key}
-              className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[#172235]/70 border border-[#243249]"
+              className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-[#090F1D]/85 border border-[var(--border-hairline)]"
             >
               <div className="flex items-center gap-2 min-w-0">
                 <span
