@@ -436,13 +436,14 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
     }
 
     try {
-      const text = await file.text();
-      if (text.includes("\u0000")) {
+      const rawText = await file.text();
+      if (rawText.includes("\u0000")) {
         onFileError?.(
           `File "${safeName}" appears to contain binary data and was rejected.`
         );
         return;
       }
+      const text = rawText.replace(/\r\n?/g, "\n");
       if (text.length > MAX_UPLOAD_CHARS) {
         onFileError?.(
           `File "${safeName}" exceeds the ${MAX_UPLOAD_CHARS.toLocaleString()} character editor limit.`

@@ -1,3 +1,4 @@
+import { jsxLanguage, tsxLanguage } from "@codemirror/lang-javascript";
 import {
   AnalysisIssue,
   DebugResponse,
@@ -6,96 +7,244 @@ import {
   SeverityLevel,
 } from "../types";
 
+const MAX_SYNTAX_ERRORS = 5;
+
+function getLineAndColumn(source: string, offset: number): {
+  line: number;
+  column: number;
+} {
+  const clamped = Math.max(0, Math.min(offset, source.length));
+  const prefix = source.slice(0, clamped);
+  const lastNewline = prefix.lastIndexOf("\n");
+  const line = prefix.split("\n").length;
+  const column = clamped - lastNewline;
+  return { line, column };
+}
+
+function analyzeJsTsSyntax(
+  code: string,
+  language: "javascript" | "typescript",
+  fileName: string
+): AnalysisIssue[] {
+  const issues: AnalysisIssue[] = [];
+  const lines = code.split("\n");
+  const parser =
+    language === "typescript" ? tsxLanguage.parser : jsxLanguage.parser;
+  const label = language === "typescript" ? "TypeScript" : "JavaScript";
+
+  try {
+    const tree = parser.parse(code);
+    const seenLines = new Set<number>();
+
+    tree.cursor().iterate((node) => {
+      if (!node.type.isError) return;
+      const { line, column } = getLineAndColumn(code, node.from);
+      if (seenLines.has(line) || issues.length >= MAX_SYNTAX_ERRORS) {
+        return;
+      }
+      seenLines.add(line);
+
+      const lineText = lines[line - 1] ?? "";
+      const tokenSnippet = code
+        .slice(node.from, Math.min(node.to, node.from + 40))
+        .trim();
+
+      issues.push({
+        id: `static-js-syntax-${line}-${column}`,
+        severity: "critical",
+        source: "static",
+        category: "Syntax",
+        title: `${label} syntax error on line ${line} (column ${column})`,
+        fileName,
+        line,
+        codeSnippet: lineText.trim() || tokenSnippet || undefined,
+        explanation: tokenSnippet
+          ? `Unexpected or malformed ${label} syntax near "${tokenSnippet}" at line ${line}, column ${column}.`
+          : `Invalid or incomplete ${label} syntax detected at line ${line}, column ${column} (such as a missing token, unclosed string/template, or unmatched delimiter).`,
+        recommendation:
+          "Check quotes, backslashes, parentheses, braces, and statement structure around the highlighted line.",
+      });
+    });
+  } catch (err) {
+    console.warn("Static JS/TS syntax parser failed:", err);
+  }
+
+  return issues;
+}
+
+function analyzeDelimiters(
+  code: string,
+  lines: string[],
+  language: LanguageType,
+  fileName: string
+): AnalysisIssue[] {
+  const issues: AnalysisIssue[] = [];
+  const stack: { char: string; line: number }[] = [];
+  const pairs: Record<string, string> = { "(": ")", "[": "]", "{": "}" };
+  const closing: Record<string, string> = { ")": "(", "]": "[", "}": "{" };
+
+  const supportsBlockComments =
+    language === "cpp" ||
+    language === "java" ||
+    language === "go" ||
+    language === "rust" ||
+    language === "css";
+  const supportsLineSlashComments =
+    language === "cpp" ||
+    language === "java" ||
+    language === "go" ||
+    language === "rust";
+
+  let inBlockComment = false;
+  let pyTripleQuote: '"""' | "'''" | null = null;
+
+  for (let i = 0; i < lines.length; i++) {
+    const lineText = lines[i];
+    let inSingle = false;
+    let inDouble = false;
+
+    for (let j = 0; j < lineText.length; j++) {
+      const ch = lineText[j];
+      const next = j + 1 < lineText.length ? lineText[j + 1] : "";
+
+      if (inBlockComment) {
+        if (ch === "*" && next === "/") {
+          inBlockComment = false;
+          j += 1;
+        }
+        continue;
+      }
+
+      if (pyTripleQuote) {
+        if (ch === "\\") {
+          j += 1;
+          continue;
+        }
+        if (lineText.startsWith(pyTripleQuote, j)) {
+          pyTripleQuote = null;
+          j += 2;
+        }
+        continue;
+      }
+
+      if (inSingle) {
+        if (ch === "\\") {
+          j += 1; // Skip escaped character (handles \\, \', etc.)
+          continue;
+        }
+        if (ch === "'") {
+          inSingle = false;
+        }
+        continue;
+      }
+
+      if (inDouble) {
+        if (ch === "\\") {
+          j += 1; // Skip escaped character (handles \\, \", etc.)
+          continue;
+        }
+        if (ch === '"') {
+          inDouble = false;
+        }
+        continue;
+      }
+
+      // Comments
+      if (supportsBlockComments && ch === "/" && next === "*") {
+        inBlockComment = true;
+        j += 1;
+        continue;
+      }
+      if (supportsLineSlashComments && ch === "/" && next === "/") {
+        break;
+      }
+      if (language === "python" && ch === "#") {
+        break;
+      }
+
+      // Python triple-quoted strings
+      if (
+        language === "python" &&
+        (lineText.startsWith('"""', j) || lineText.startsWith("'''", j))
+      ) {
+        pyTripleQuote = lineText.startsWith('"""', j) ? '"""' : "'''";
+        j += 2;
+        continue;
+      }
+
+      // Single-line string literals
+      if (ch === "'") {
+        inSingle = true;
+        continue;
+      }
+      if (ch === '"') {
+        inDouble = true;
+        continue;
+      }
+
+      if (pairs[ch]) {
+        stack.push({ char: ch, line: i + 1 });
+      } else if (closing[ch]) {
+        const top = stack[stack.length - 1];
+        if (!top || top.char !== closing[ch]) {
+          issues.push({
+            id: `static-delim-mismatch-${i + 1}-${j}`,
+            severity: "critical",
+            source: "static",
+            category: "Syntax",
+            title: `Unmatched closing '${ch}'`,
+            fileName,
+            line: i + 1,
+            codeSnippet: lineText.trim(),
+            explanation: `Found a closing '${ch}' on line ${i + 1} without a matching opening '${closing[ch]}'.`,
+            recommendation: `Verify bracket and brace pairing around line ${i + 1}.`,
+          });
+        } else {
+          stack.pop();
+        }
+      }
+    }
+  }
+
+  if (stack.length > 0) {
+    const unclosed = stack[stack.length - 1];
+    issues.push({
+      id: `static-delim-unclosed-${unclosed.line}`,
+      severity: "critical",
+      source: "static",
+      category: "Syntax",
+      title: `Unclosed '${unclosed.char}' delimiter`,
+      fileName,
+      line: unclosed.line,
+      codeSnippet: lines[unclosed.line - 1]?.trim(),
+      explanation: `Opening '${unclosed.char}' on line ${unclosed.line} is never closed before the end of the file.`,
+      recommendation: `Add the matching closing '${pairs[unclosed.char]}' to close the block or expression.`,
+    });
+  }
+
+  return issues;
+}
+
 /**
  * Runs deterministic client-side static checks so actual syntax/style/security
- * findings are clearly separated from AI-generated Gemini recommendations.
+ * findings are clearly separated from AI-generated Gemini recommendations and
+ * API communication errors.
  */
 export function runStaticAnalysis(
   code: string,
   language: LanguageType,
   fileName: string
 ): AnalysisIssue[] {
-  if (!code.trim()) return [];
+  if (typeof code !== "string" || !code.trim()) return [];
 
   const issues: AnalysisIssue[] = [];
   const lines = code.split("\n");
 
-  // 1. Delimiter balance check (braces, parentheses, brackets)
-  if (language !== "html" && language !== "sql") {
-    const stack: { char: string; line: number }[] = [];
-    const pairs: Record<string, string> = { "(": ")", "[": "]", "{": "}" };
-    const closing: Record<string, string> = { ")": "(", "]": "[", "}": "{" };
-
-    for (let i = 0; i < lines.length; i++) {
-      const lineText = lines[i];
-      let inSingle = false;
-      let inDouble = false;
-      let inBacktick = false;
-
-      for (let j = 0; j < lineText.length; j++) {
-        const ch = lineText[j];
-        const prev = j > 0 ? lineText[j - 1] : "";
-
-        // Skip line comments
-        if (!inSingle && !inDouble && !inBacktick) {
-          if (ch === "/" && lineText[j + 1] === "/") break;
-          if (ch === "#" && language === "python") break;
-        }
-
-        if (ch === "'" && !inDouble && !inBacktick && prev !== "\\") {
-          inSingle = !inSingle;
-          continue;
-        }
-        if (ch === '"' && !inSingle && !inBacktick && prev !== "\\") {
-          inDouble = !inDouble;
-          continue;
-        }
-        if (ch === "`" && !inSingle && !inDouble && prev !== "\\") {
-          inBacktick = !inBacktick;
-          continue;
-        }
-
-        if (inSingle || inDouble || inBacktick) continue;
-
-        if (pairs[ch]) {
-          stack.push({ char: ch, line: i + 1 });
-        } else if (closing[ch]) {
-          const top = stack[stack.length - 1];
-          if (!top || top.char !== closing[ch]) {
-            issues.push({
-              id: `static-delim-mismatch-${i + 1}-${j}`,
-              severity: "critical",
-              source: "static",
-              category: "Syntax",
-              title: `Unmatched closing '${ch}'`,
-              fileName,
-              line: i + 1,
-              codeSnippet: lineText.trim(),
-              explanation: `Found a closing '${ch}' on line ${i + 1} without a matching opening '${closing[ch]}'.`,
-              recommendation: `Verify bracket and brace pairing around line ${i + 1}.`,
-            });
-          } else {
-            stack.pop();
-          }
-        }
-      }
-    }
-
-    if (stack.length > 0) {
-      const unclosed = stack[stack.length - 1];
-      issues.push({
-        id: `static-delim-unclosed-${unclosed.line}`,
-        severity: "critical",
-        source: "static",
-        category: "Syntax",
-        title: `Unclosed '${unclosed.char}' delimiter`,
-        fileName,
-        line: unclosed.line,
-        codeSnippet: lines[unclosed.line - 1]?.trim(),
-        explanation: `Opening '${unclosed.char}' on line ${unclosed.line} is never closed before the end of the file.`,
-        recommendation: `Add the matching closing '${pairs[unclosed.char]}' to close the block or expression.`,
-      });
-    }
+  // 1. Syntax / delimiter check
+  if (language === "javascript" || language === "typescript") {
+    issues.push(...analyzeJsTsSyntax(code, language, fileName));
+  } else if (language !== "html" && language !== "sql") {
+    issues.push(...analyzeDelimiters(code, lines, language, fileName));
   }
 
   // 2. Line-by-line deterministic rules

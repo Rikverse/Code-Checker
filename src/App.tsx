@@ -33,7 +33,8 @@ import {
   saveScanHistory,
   saveUserSettings,
 } from "./utils/storage";
-import { postJsonWithTimeout } from "./utils/apiClient";
+import { ApiCommunicationError, postJsonWithTimeout } from "./utils/apiClient";
+import { validateAnalysisSubmission } from "./utils/validation";
 
 import { Sidebar } from "./components/layout/Sidebar";
 import { TopNav } from "./components/layout/TopNav";
@@ -160,6 +161,24 @@ export default function App() {
   };
 
   const handleRunAction = async () => {
+    const validation = validateAnalysisSubmission({
+      mode: analysisMode,
+      language,
+      code,
+      level,
+      terminalErrorText,
+    });
+
+    if (validation.valid === false) {
+      setApiError(validation.message);
+      addToast({
+        type: "warning",
+        title: "Validation Error",
+        description: validation.message,
+      });
+      return;
+    }
+
     activeRequestAbortRef.current?.abort();
     const requestAbort = new AbortController();
     activeRequestAbortRef.current = requestAbort;
@@ -176,15 +195,24 @@ export default function App() {
         ? "terminal.log"
         : fileName || getLanguageMeta(language).defaultFileName;
 
+    // Step 1: Run deterministic local syntax & static checks independently
+    // from the remote API call so syntax errors are never confused with API failures.
+    let staticIssues: AnalysisIssue[] = [];
+    if (analysisMode === "debugger" && settings.enableStaticChecks) {
+      staticIssues = runStaticAnalysis(code, language, currentFile);
+      setIssues(staticIssues);
+      setHasRunDebugScan(true);
+      const firstSyntax = staticIssues.find(
+        (issue) => issue.category === "Syntax" && issue.line !== null
+      );
+      setErrorLine(firstSyntax?.line ?? null);
+    }
+
     try {
       if (analysisMode === "debugger") {
-        // Step 1: Deterministic local static checks
-        const staticIssues = settings.enableStaticChecks
-          ? runStaticAnalysis(code, language, currentFile)
-          : [];
         setLoadingStepIndex(1);
 
-        // Step 2: Gemini AI debug inspection
+        // Step 2: Gemini AI debug inspection (preserves original code verbatim)
         const { ok, data } = await postJsonWithTimeout<DebugResponse>(
           "/api/debug",
           { language, code },
@@ -192,10 +220,12 @@ export default function App() {
         );
 
         if (!ok) {
-          // Still expose static checks if backend fails
-          setIssues(staticIssues);
-          setHasRunDebugScan(true);
-          throw new Error(data.error || "Failed to debug code");
+          throw new ApiCommunicationError(
+            data.error || "Failed to debug code",
+            data.errorKind || "http",
+            undefined,
+            data.code
+          );
         }
 
         setLoadingStepIndex(2);
@@ -205,7 +235,14 @@ export default function App() {
         setDebugResult(data);
         setIssues(combinedIssues);
         setHasRunDebugScan(true);
-        setErrorLine(data.errorLine && data.errorLine > 0 ? data.errorLine : null);
+        const firstStaticSyntax = staticIssues.find(
+          (issue) => issue.category === "Syntax" && issue.line !== null
+        );
+        setErrorLine(
+          data.errorLine && data.errorLine > 0
+            ? data.errorLine
+            : firstStaticSyntax?.line ?? null
+        );
         setActiveScanId(scanId);
 
         const newRecord: ScanRecord = {
@@ -242,7 +279,14 @@ export default function App() {
           requestAbort.signal
         );
 
-        if (!ok) throw new Error(data.error || "Failed to explain code");
+        if (!ok) {
+          throw new ApiCommunicationError(
+            data.error || "Failed to explain code",
+            data.errorKind || "http",
+            undefined,
+            data.code
+          );
+        }
 
         setExplanationResult(data);
         setActiveScanId(scanId);
@@ -276,7 +320,14 @@ export default function App() {
           requestAbort.signal
         );
 
-        if (!ok) throw new Error(data.error || "Failed to translate error");
+        if (!ok) {
+          throw new ApiCommunicationError(
+            data.error || "Failed to translate error",
+            data.errorKind || "http",
+            undefined,
+            data.code
+          );
+        }
 
         setTerminalResult(data);
         setActiveScanId(scanId);
@@ -306,17 +357,25 @@ export default function App() {
         });
       }
     } catch (err: unknown) {
-      if (requestAbort.signal.aborted && err instanceof Error && err.message.includes("timed out")) {
-        // Proceed to surface timeout
+      if (err instanceof DOMException && err.name === "AbortError") {
+        return;
       }
-      const message =
+
+      const rawMessage =
         err instanceof Error ? err.message : "An unexpected error occurred.";
-      console.error("Analysis Error:", message);
-      setApiError(message);
+      const hasLocalSyntaxFindings =
+        analysisMode === "debugger" &&
+        staticIssues.some((issue) => issue.category === "Syntax");
+      const displayMessage = hasLocalSyntaxFindings
+        ? `API communication error: ${rawMessage} (Local static syntax findings are shown below.)`
+        : rawMessage;
+
+      console.error("Analysis API Communication Error:", rawMessage);
+      setApiError(displayMessage);
       addToast({
         type: "error",
-        title: "Analysis Request Failed",
-        description: message,
+        title: "API Communication Error",
+        description: rawMessage,
       });
     } finally {
       if (activeRequestAbortRef.current === requestAbort) {

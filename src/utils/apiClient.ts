@@ -1,10 +1,46 @@
+export type ApiErrorKind =
+  | "network"
+  | "timeout"
+  | "http"
+  | "invalid_content_type"
+  | "invalid_json";
+
 export interface ApiResponse<T> {
   ok: boolean;
   status: number;
-  data: T & { error?: string };
+  data: T & {
+    error?: string;
+    code?: string;
+    field?: string;
+    errorKind?: ApiErrorKind;
+  };
+}
+
+export class ApiCommunicationError extends Error {
+  kind: ApiErrorKind;
+  status?: number;
+  code?: string;
+
+  constructor(
+    message: string,
+    kind: ApiErrorKind,
+    status?: number,
+    code?: string
+  ) {
+    super(message);
+    this.name = "ApiCommunicationError";
+    this.kind = kind;
+    this.status = status;
+    this.code = code;
+  }
 }
 
 const API_TIMEOUT_MS = 32_000;
+
+export function isJsonContentType(contentTypeHeader: string | null): boolean {
+  if (!contentTypeHeader) return false;
+  return /\bapplication\/(?:[\w.+-]+\+)?json\b/i.test(contentTypeHeader);
+}
 
 function looksLikeHtml(text: string): boolean {
   const sample = text.trimStart().slice(0, 200).toLowerCase();
@@ -25,7 +61,8 @@ function summarizeNonJsonBody(
 ): string {
   const trimmed = rawText.trim();
   const isHtml =
-    contentType.includes("text/html") || (trimmed.length > 0 && looksLikeHtml(trimmed));
+    contentType.includes("text/html") ||
+    (trimmed.length > 0 && looksLikeHtml(trimmed));
 
   if (status === 404) {
     return "API endpoint returned an unexpected page (HTTP 404). Verify the backend server is running and /api routes are configured.";
@@ -43,7 +80,7 @@ function summarizeNonJsonBody(
     const cleanSnippet = trimmed.replace(/\s+/g, " ").slice(0, 140);
     return status >= 400
       ? `Request failed (HTTP ${status}): ${cleanSnippet}`
-      : `Server returned non-JSON text instead of JSON: "${cleanSnippet}"`;
+      : `Server returned non-JSON Content-Type (${contentType || "unknown"}): "${cleanSnippet}"`;
   }
   return status >= 400
     ? `Request failed with HTTP ${status}.`
@@ -58,8 +95,18 @@ export function parseSafeApiResponse<T>(
 ): ApiResponse<T> {
   const contentType = (contentTypeHeader || "").toLowerCase();
   const trimmed = rawText.trim();
-  const isJsonContentType =
-    contentType.includes("application/json") || contentType.includes("+json");
+
+  // Check Content-Type and HTTP status before attempting JSON.parse
+  if (!isJsonContentType(contentTypeHeader)) {
+    return {
+      ok: false,
+      status,
+      data: {
+        error: summarizeNonJsonBody(status, contentType, rawText),
+        errorKind: ok ? "invalid_content_type" : "http",
+      } as ApiResponse<T>["data"],
+    };
+  }
 
   if (!trimmed) {
     return {
@@ -67,21 +114,21 @@ export function parseSafeApiResponse<T>(
       status,
       data: {
         error: ok
-          ? "Server returned an empty response."
-          : `Request failed with status ${status}.`,
-      } as T & { error?: string },
+          ? "Server returned an empty JSON response."
+          : `Request failed with HTTP ${status}.`,
+        errorKind: ok ? "invalid_json" : "http",
+      } as ApiResponse<T>["data"],
     };
   }
 
-  // Detect HTML or plain-text error pages before calling JSON.parse
-  const startsLikeJsonObject = trimmed.startsWith("{");
-  if ((!isJsonContentType && !startsLikeJsonObject) || looksLikeHtml(trimmed)) {
+  if (looksLikeHtml(trimmed)) {
     return {
       ok: false,
       status,
       data: {
         error: summarizeNonJsonBody(status, contentType, rawText),
-      } as T & { error?: string },
+        errorKind: ok ? "invalid_content_type" : "http",
+      } as ApiResponse<T>["data"],
     };
   }
 
@@ -93,35 +140,46 @@ export function parseSafeApiResponse<T>(
         status,
         data: {
           error: "Server returned an invalid JSON payload structure.",
-        } as T & { error?: string },
+          errorKind: "invalid_json",
+        } as ApiResponse<T>["data"],
       };
     }
 
     const record = parsed as Record<string, unknown>;
-    if (!ok && typeof record.error !== "string") {
-      const fallbackMsg =
-        typeof record.message === "string" && record.message.trim()
+    if (!ok) {
+      const errorMessage =
+        typeof record.error === "string" && record.error.trim()
+          ? record.error.trim()
+          : typeof record.message === "string" && record.message.trim()
           ? record.message.trim()
-          : `Request failed with status ${status}.`;
+          : `Request failed with HTTP ${status}.`;
       return {
         ok: false,
         status,
-        data: { ...record, error: fallbackMsg } as T & { error?: string },
+        data: {
+          ...record,
+          error: errorMessage,
+          errorKind: "http",
+        } as ApiResponse<T>["data"],
       };
     }
 
     return {
-      ok,
+      ok: true,
       status,
-      data: record as T & { error?: string },
+      data: record as ApiResponse<T>["data"],
     };
   } catch {
     return {
       ok: false,
       status,
       data: {
-        error: summarizeNonJsonBody(status, contentType, rawText),
-      } as T & { error?: string },
+        error:
+          status >= 400
+            ? `Request failed (HTTP ${status}) with malformed JSON error payload.`
+            : "Server returned malformed JSON that could not be parsed.",
+        errorKind: "invalid_json",
+      } as ApiResponse<T>["data"],
     };
   }
 }
@@ -132,9 +190,17 @@ export async function postJsonWithTimeout<T>(
   signal?: AbortSignal
 ): Promise<ApiResponse<T>> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), API_TIMEOUT_MS);
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, API_TIMEOUT_MS);
 
   const forwardAbort = () => controller.abort();
+  if (signal?.aborted) {
+    clearTimeout(timer);
+    throw new DOMException("Request aborted", "AbortError");
+  }
   signal?.addEventListener("abort", forwardAbort, { once: true });
 
   try {
@@ -148,20 +214,24 @@ export async function postJsonWithTimeout<T>(
       signal: controller.signal,
     });
 
+    const contentType = res.headers.get("content-type");
     const rawText = await res.text();
-    return parseSafeApiResponse<T>(
-      res.status,
-      res.ok,
-      res.headers.get("content-type"),
-      rawText
-    );
+    return parseSafeApiResponse<T>(res.status, res.ok, contentType, rawText);
   } catch (err: unknown) {
     if (err instanceof DOMException && err.name === "AbortError") {
-      throw new Error("Analysis request timed out. Please try again.");
+      if (timedOut) {
+        throw new ApiCommunicationError(
+          "Analysis request timed out. Please try again.",
+          "timeout",
+          504
+        );
+      }
+      throw err;
     }
     if (err instanceof TypeError) {
-      throw new Error(
-        "Unable to connect to the analysis server. Check your network connection and verify the server is running."
+      throw new ApiCommunicationError(
+        "Unable to connect to the analysis server. Check your network connection and verify the server is running.",
+        "network"
       );
     }
     throw err;
