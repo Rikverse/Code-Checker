@@ -12,14 +12,12 @@ import {
   Bug,
   Terminal,
   FolderOpen,
-  Calendar,
   Eye,
   EyeOff,
 } from "lucide-react";
 import {
   AnalysisIssue,
   CodeSample,
-  DateRangeFilter,
   GranularityFilter,
   NavSection,
   ProjectItem,
@@ -72,7 +70,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   onOpenProject,
   onNavigate,
 }) => {
-  const [dateRange, setDateRange] = useState<DateRangeFilter>("30d");
   const [granularity, setGranularity] = useState<GranularityFilter>("daily");
   const isDevEnv = import.meta.env.DEV;
   const [showDevDemo, setShowDevDemo] = useState<boolean>(isDevEnv);
@@ -86,23 +83,23 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   }, [scanHistory, isUsingDemoData]);
 
   const metrics = useMemo(
-    () => computeDashboardMetrics(activeScans, dateRange),
-    [activeScans, dateRange]
+    () => computeDashboardMetrics(activeScans, "all"),
+    [activeScans]
   );
 
   const trendSeries = useMemo(
-    () => buildActivityAndTrendSeries(activeScans, dateRange, granularity),
-    [activeScans, dateRange, granularity]
+    () => buildActivityAndTrendSeries(activeScans, "all", granularity),
+    [activeScans, granularity]
   );
 
   const severitySlices = useMemo(
-    () => buildSeverityDistribution(activeScans, dateRange),
-    [activeScans, dateRange]
+    () => buildSeverityDistribution(activeScans, "all"),
+    [activeScans]
   );
 
   const languageBars = useMemo(
-    () => buildLanguageDistribution(activeScans, dateRange),
-    [activeScans, dateRange]
+    () => buildLanguageDistribution(activeScans, "all"),
+    [activeScans]
   );
 
   const latestIssues = useMemo(() => {
@@ -134,31 +131,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-3 shrink-0">
-          {/* Date-Range Filter */}
-          <div className="flex items-center gap-1 bg-[#0C1220] p-1 rounded-lg border border-[#243249]">
-            <Calendar className="w-3.5 h-3.5 text-[#94A3B8] ml-2 mr-1" />
-            {(
-              [
-                { id: "7d", label: "7D" },
-                { id: "30d", label: "30D" },
-                { id: "all", label: "All Time" },
-              ] as const
-            ).map((opt) => (
-              <button
-                key={opt.id}
-                type="button"
-                onClick={() => setDateRange(opt.id)}
-                className={`px-2.5 py-1.5 rounded-md font-mono text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
-                  dateRange === opt.id
-                    ? "bg-[#172235] text-[#35C8F4]"
-                    : "text-[#94A3B8] hover:text-[#F1F5FA]"
-                }`}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
-
           <button
             type="button"
             onClick={onStartNewAnalysis}
@@ -211,7 +183,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           value={metrics.totalScans}
           subtitle={
             metrics.totalScans === 0
-              ? "No scans in range"
+              ? "No scans recorded yet"
               : isUsingDemoData
               ? "Sample preview scans"
               : "Recorded across workspace"
